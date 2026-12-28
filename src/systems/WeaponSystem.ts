@@ -4,17 +4,11 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
-import type { AudioSystem } from "./AudioSystem";
-import type { HitEffects } from "./HitEffects";
+import type { WeaponDef } from "../data/weapons";
 import type { PlayerView } from "./PlayerView";
 import { hitHeight, hitRadius, type Rat, type RatSystem } from "./RatSystem";
 
-// Arma placeholder.
-const PROJECTILE_SPEED = 30; // unidades por segundo
-const PROJECTILE_LIFETIME = 2; // segundos
-const PROJECTILE_DIAMETER = 0.15;
 const MUZZLE_OFFSET = 0.5; // distancia delante de la cámara donde nace el proyectil
-const DAMAGE = 1;
 
 interface Projectile {
   mesh: Mesh;
@@ -22,6 +16,7 @@ interface Projectile {
   age: number;
 }
 
+/** Disparo, proyectiles y colisión. Avisa cada disparo e impacto; `Game` decide qué suena y qué se ve. */
 export class WeaponSystem {
   private projectiles: Projectile[] = [];
   private material: StandardMaterial;
@@ -30,9 +25,10 @@ export class WeaponSystem {
     private scene: Scene,
     private player: PlayerView,
     private rats: RatSystem,
-    private effects: HitEffects,
-    private audio: AudioSystem,
+    private weapon: WeaponDef,
     canvas: HTMLCanvasElement,
+    private onShoot: () => void,
+    private onHit: (point: Vector3, killed: boolean) => void,
   ) {
     this.material = new StandardMaterial("projectileMat", scene);
     this.material.emissiveColor = new Color3(1, 0.9, 0.2);
@@ -58,12 +54,10 @@ export class WeaponSystem {
         if (h && (!hit || h.t < hit.t)) hit = { rat, ...h };
       }
       if (hit) {
-        const killed = this.rats.damage(hit.rat, DAMAGE);
-        this.effects.hit(hit.point, killed);
-        if (killed) this.audio.squeak(hit.rat.type.size);
-        else this.audio.hit();
+        const killed = this.rats.damage(hit.rat, this.weapon.damage);
+        this.onHit(hit.point, killed);
       }
-      if (hit || p.age > PROJECTILE_LIFETIME || p.mesh.position.y < 0) this.remove(i);
+      if (hit || p.age > this.weapon.projectileLifetime || p.mesh.position.y < 0) this.remove(i);
     }
   }
 
@@ -76,11 +70,11 @@ export class WeaponSystem {
     const camera = this.player.camera;
     // getDirection: convierte un eje local a mundo. En Babylon "adelante" es +Z (mano izquierda).
     const forward = camera.getDirection(Vector3.Forward());
-    this.audio.shoot();
-    const mesh = CreateSphere("projectile", { diameter: PROJECTILE_DIAMETER, segments: 4 }, this.scene);
+    this.onShoot();
+    const mesh = CreateSphere("projectile", { diameter: this.weapon.projectileDiameter, segments: 4 }, this.scene);
     mesh.material = this.material;
     mesh.position = camera.position.add(forward.scale(MUZZLE_OFFSET));
-    this.projectiles.push({ mesh, velocity: forward.scale(PROJECTILE_SPEED), age: 0 });
+    this.projectiles.push({ mesh, velocity: forward.scale(this.weapon.projectileSpeed), age: 0 });
   }
 
   private remove(index: number): void {

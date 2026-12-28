@@ -7,6 +7,11 @@ Nota: CLAUDE.md pide "nada de abstracciones sin un segundo caso de uso real". Ap
 al pie de la letra (interfaces para todo, inyectar abstracciones) contradiría esa regla, así
 que acá solo se marcan problemas reales o que van a doler en los hitos 8 (perks) y 9 (meta-progresión).
 
+## Estado (2026-12-27)
+Resuelto: puntos 1, 2 y 4, contenido del arma y del jugador en `src/data/`, encapsulamiento y docs.
+Pendiente: punto 3 (UI repartida), para cuando se cree `ui/screens.ts` en el hito 8.
+Lo que sigue describe el código de aquel commit; los números de línea ya no coinciden.
+
 ## Problemas de diseño
 
 ### 1. `WeaponSystem` decide las consecuencias de un impacto (acoplamiento alto, cohesión baja)

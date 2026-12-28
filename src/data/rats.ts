@@ -5,7 +5,7 @@ export interface RatType {
   name: string;
   tint: [r: number, g: number, b: number]; // multiplica el color del sprite (1,1,1 = original)
   size: number; // alto del sprite en unidades de mundo
-  health: number; // impactos del arma placeholder para matarla
+  health: number; // vida; cada impacto saca el `damage` del arma
   speed: number; // unidades por segundo
   damagePerSecond: number;
   reward: number; // queso al morir

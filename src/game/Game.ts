@@ -6,10 +6,11 @@ import { WeaponSystem } from "../systems/WeaponSystem";
 import { HitEffects } from "../systems/HitEffects";
 import { AudioSystem } from "../systems/AudioSystem";
 import { DAMAGE_SOUND, GAME_OVER_SOUND, MUSIC } from "../data/audio";
+import { CHARACTERS } from "../data/characters";
+import type { RatType } from "../data/rats";
+import { WEAPONS } from "../data/weapons";
 import { Hud } from "../ui/hud";
 import { loadSettings, SettingsPanel } from "../ui/settings";
-
-const MAX_HEALTH = 100;
 
 const DAMAGE_FLASH_OPACITY = 0.6;
 const DAMAGE_FLASH_FADE = 2; // opacidad por segundo
@@ -32,8 +33,11 @@ export interface GameUI {
 /** Dueño de los sistemas y de la máquina de estados. */
 export class Game {
   private state: State = "menu";
-  private health = MAX_HEALTH;
+  private character = CHARACTERS.placeholder;
+  private health = this.character.maxHealth;
   private survived = 0; // segundos
+  private kills = 0;
+  private money = 0; // queso ganado en esta partida
   private damageFlash = 0;
 
   private player: PlayerView;
@@ -57,7 +61,7 @@ export class Game {
       this.player.sensitivity = s.sensitivity;
       this.audio.setVolume(s.volume);
     });
-    this.rats = new RatSystem(scene);
+    this.rats = new RatSystem(scene, (type) => this.onRatKilled(type));
     this.waves = new WaveSystem(
       this.rats,
       (wave, hasBoss) => this.hud.showWaveBanner(wave, hasBoss),
@@ -71,7 +75,18 @@ export class Game {
       this.showOptions(false);
       this.ui.overlay.querySelector<HTMLElement>('[data-action="options"]')?.focus();
     });
-    this.weapons = new WeaponSystem(scene, this.player, this.rats, this.effects, this.audio, canvas);
+    this.weapons = new WeaponSystem(
+      scene,
+      this.player,
+      this.rats,
+      WEAPONS.placeholder,
+      canvas,
+      () => this.audio.shoot(),
+      (point, killed) => {
+        this.effects.hit(point, killed);
+        if (!killed) this.audio.hit(); // si murió, suena el chillido de onRatKilled
+      },
+    );
     this.showMenu();
   }
 
@@ -93,7 +108,19 @@ export class Game {
       this.audio.damage();
       if (this.health <= 0) this.endGame(false);
     }
-    this.hud.update(this.health, MAX_HEALTH, this.waves.wave, TOTAL_WAVES, this.rats.money);
+    this.hud.update({
+      health: this.health,
+      maxHealth: this.character.maxHealth,
+      wave: this.waves.wave,
+      totalWaves: TOTAL_WAVES,
+      money: this.money,
+    });
+  }
+
+  private onRatKilled(type: RatType): void {
+    this.kills++;
+    this.money += type.reward;
+    this.audio.squeak(type.size);
   }
 
   private onLockChange(locked: boolean): void {
@@ -133,8 +160,8 @@ export class Game {
         `<dl class="stats panel">` +
         `<dt>Oleada</dt><dd>${this.waves.wave}</dd>` +
         `<dt>Tiempo</dt><dd>${seconds} s</dd>` +
-        `<dt>Ratas</dt><dd>${this.rats.kills}</dd>` +
-        `<dt>Queso</dt><dd>${this.rats.money}</dd>` +
+        `<dt>Ratas</dt><dd>${this.kills}</dd>` +
+        `<dt>Queso</dt><dd>${this.money}</dd>` +
         `</dl>` +
         `<div class="menu">` +
         `<button data-action="play" disabled>${won ? "Jugar de nuevo" : "Reintentar"}</button>` +
@@ -187,8 +214,10 @@ export class Game {
   /** Deja la partida en cero: sin ratas, sin proyectiles, vida llena. */
   private clearRun(): void {
     this.audio.unmask();
-    this.health = MAX_HEALTH;
+    this.health = this.character.maxHealth;
     this.survived = 0;
+    this.kills = 0;
+    this.money = 0;
     this.rats.clear();
     this.waves.clear();
     this.weapons.clear();

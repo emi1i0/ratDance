@@ -77,6 +77,10 @@ Sin clases por estado hasta que haga falta.
 `paused` ("Seguir", "Opciones" y "Menú"; Opciones es un panel que tapa el menú y vuelve con
 "Volver"), `playing` y `gameOver` (cubre derrota y victoria; botones "Reintentar" y "Menú").
 "Menú" solo limpia la escena (`clearRun`); la partida arranca (`startRun`, oleada 1 con su
-cartel) al capturar el mouse desde `menu` o `gameOver`. Ratas y oleadas ya salen
-de `src/data/rats.ts` y `src/data/waves.ts` (valores placeholder). El daño al jugador lo devuelve `RatSystem.update()` y lo aplica `Game`;
-el bus de eventos se agrega recién cuando haya un segundo interesado (HUD/audio).
+cartel) al capturar el mouse desde `menu` o `gameOver`. Ratas, oleadas, arma y personaje ya salen
+de `src/data/` (valores placeholder).
+
+Todavía no hay bus de eventos: los sistemas avisan por callbacks del constructor y `Game` los
+conecta. `WeaponSystem` avisa disparos e impactos (efectos y audio), `RatSystem` avisa cada muerte
+y `WaveSystem` avisa el inicio de oleada y el final. El daño al jugador lo devuelve
+`RatSystem.update()`. La vida, el queso y las kills de la partida los lleva `Game`.

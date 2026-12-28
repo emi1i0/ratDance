@@ -33,20 +33,24 @@ const reachDistance = (rat: Rat) => 1.2 + rat.type.size * 0.2;
 
 /** Ratas que caminan hacia el jugador (en el origen) y le hacen daño al llegar. */
 export class RatSystem {
-  readonly rats: Rat[] = [];
-  kills = 0;
-  money = 0; // queso ganado en esta partida
+  private alive: Rat[] = [];
   private manager: SpriteManager;
 
-  constructor(scene: Scene) {
+  /** `onKill` se llama en toda muerte, sin importar qué la causó. */
+  constructor(scene: Scene, private onKill: (type: RatType) => void) {
     // SpriteManager: dibuja muchos sprites de un mismo spritesheet en un solo draw call.
     this.manager = new SpriteManager("rats", ratSheetUrl, MAX_RATS, CELL_SIZE, scene);
+  }
+
+  /** Ratas vivas, solo para consultar: se agregan con `spawn` y se sacan con `damage`. */
+  get rats(): readonly Rat[] {
+    return this.alive;
   }
 
   /** Mueve las ratas y devuelve el daño total que le hicieron al jugador en este frame. */
   update(dt: number): number {
     let damage = 0;
-    for (const rat of this.rats) {
+    for (const rat of this.alive) {
       if (rat.flash > 0) {
         rat.flash -= dt;
         if (rat.flash <= 0) rat.sprite.color = tintColor(rat.type);
@@ -68,7 +72,7 @@ export class RatSystem {
 
   /** Crea una rata lejos, en un ángulo al azar alrededor del jugador. */
   spawn(type: RatType): void {
-    if (this.rats.length >= MAX_RATS) return;
+    if (this.alive.length >= MAX_RATS) return;
     const sprite = new Sprite("rat", this.manager);
     sprite.size = type.size;
     sprite.color = tintColor(type);
@@ -81,7 +85,7 @@ export class RatSystem {
     // El sprite se posiciona por su centro: lo subimos para que los pies toquen el piso.
     const y = type.size * (FEET_RATIO - 0.5);
     sprite.position = new Vector3(Math.sin(angle) * SPAWN_DISTANCE, y, Math.cos(angle) * SPAWN_DISTANCE);
-    this.rats.push({ sprite, type, health: type.health, flash: 0 });
+    this.alive.push({ sprite, type, health: type.health, flash: 0 });
   }
 
   /** Aplica daño; devuelve true si la rata murió. */
@@ -97,17 +101,14 @@ export class RatSystem {
   }
 
   clear(): void {
-    for (const rat of this.rats) rat.sprite.dispose();
-    this.rats.length = 0;
-    this.kills = 0;
-    this.money = 0;
+    for (const rat of this.alive) rat.sprite.dispose();
+    this.alive.length = 0;
   }
 
   private kill(rat: Rat): void {
     rat.sprite.dispose();
-    this.rats.splice(this.rats.indexOf(rat), 1);
-    this.kills++;
-    this.money += rat.type.reward;
+    this.alive.splice(this.alive.indexOf(rat), 1);
+    this.onKill(rat.type);
   }
 }
 

@@ -1,5 +1,13 @@
 const LOW_HEALTH_RATIO = 0.3;
 
+export interface HudData {
+  health: number;
+  maxHealth: number;
+  wave: number;
+  totalWaves: number;
+  money: number;
+}
+
 /** HUD en HTML sobre el canvas: vida (queso), oleada, dinero y cartel de inicio de oleada. */
 export class Hud {
   private health: HTMLElement;
@@ -30,7 +38,7 @@ export class Hud {
   }
 
   /** Se llama cada frame; solo toca el DOM cuando algo cambió. */
-  update(health: number, maxHealth: number, wave: number, totalWaves: number, money: number): void {
+  update({ health, maxHealth, wave, totalWaves, money }: HudData): void {
     const hp = Math.max(0, Math.ceil(health));
     if (hp !== this.last.health) {
       const width = `${(hp / maxHealth) * 100}%`;
