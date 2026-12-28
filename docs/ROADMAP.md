@@ -37,6 +37,7 @@ El plan completo de contenido, con su análisis, está en `PLAN_CONTENIDO.md` (p
 - [x] **Gemelas** (oleada 10) — salen de paredes opuestas; si muere una, la otra se enfurece.
 - [x] **Aviso de atrás** — flechas alrededor de la mira y pasitos en estéreo.
 - [x] **Armas visibles** — modelos por código de las tres, con retroceso, arrastre y vaivén.
+  Cada una tiene su proyectil, sus pedacitos al pegar y sus sonidos.
 - [ ] **Tímida** — solo avanza cuando no la mirás.
 - [ ] **VIP dorada** — no ataca: cruza de una ratonera a otra y suelta mucho queso si la matás.
 - [ ] **Conga** — fila de ratas; si matás a la primera, el resto acelera.

@@ -104,12 +104,13 @@ export class Game {
       canvas,
       () => this.weaponView.muzzle(),
       () => {
-        this.audio.shoot();
+        this.audio.shoot(this.weapons.weapon.projectile);
         this.weaponView.kick();
       },
       (point, killed) => {
-        this.effects.hit(point, killed);
-        if (!killed) this.audio.hit(); // si murió, suena el chillido de onRatKilled
+        const { projectile } = this.weapons.weapon;
+        this.effects.hit(point, killed, projectile);
+        if (!killed) this.audio.hit(projectile); // si murió, suena el chillido de onRatKilled
       },
     );
     this.showMenu();

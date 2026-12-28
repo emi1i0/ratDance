@@ -15,6 +15,7 @@ export type ProjectileId = "cheese" | "crumb" | "toothpick";
 
 interface ProjectileDef {
   spin: number; // radianes por segundo que gira en el aire; 0 = vuela derecho
+  chip: number; // tamaño de los pedacitos que saltan al pegar, relativo al proyectil
   paint: Parameters<typeof pixelMaterial>[3];
   build: (scene: Scene) => Mesh; // apuntando a +Z
 }
@@ -22,6 +23,7 @@ interface ProjectileDef {
 export const PROJECTILES: Record<ProjectileId, ProjectileDef> = {
   cheese: {
     spin: 14,
+    chip: 0.45,
     paint: cheesePaint,
     build: (scene) => {
       const wedge = [[-0.13, -0.08], [0.13, -0.08], [0.13, 0.09], [-0.13, -0.08]].map(([x, y]) => new Vector3(x, y, 0));
@@ -30,12 +32,14 @@ export const PROJECTILES: Record<ProjectileId, ProjectileDef> = {
   },
   crumb: {
     spin: 20,
+    chip: 0.6,
     paint: speckle("#f0cf92"),
     // Octaedro deforme: una miga despareja.
     build: (scene) => CreatePolyhedron("crumb", { type: 1, sizeX: 0.08, sizeY: 0.055, sizeZ: 0.1 }, scene),
   },
   toothpick: {
     spin: 0,
+    chip: 0.3,
     paint: speckle("#f3dca6", 0.1),
     build: (scene) => {
       const mesh = CreateCylinder("toothpick", { height: 1, diameterBottom: 0.07, diameterTop: 0, tessellation: 6 }, scene);

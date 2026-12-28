@@ -1,3 +1,4 @@
+import type { ProjectileId } from "../scene/projectileModels";
 // Audio con la Web Audio API del navegador (sin Babylon): efectos sintetizados por código
 // y música con intro + loop sin cortes (AudioBufferSourceNode con loopStart/loopEnd).
 
@@ -30,12 +31,15 @@ export interface InstrumentCue extends SampleCue {
   pitch: number; // Hz
 }
 
+const NOISE_LENGTH = 0.5; // segundos
+
 export type BossCue = "windup" | "enrage";
 
 export class AudioSystem {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
   private musicBus!: GainNode;
+  private noiseBuffer?: AudioBuffer; // ruido blanco, se genera una sola vez
   private musicFilter!: BiquadFilterNode;
   private sfxBus!: GainNode;
   private volume = 1;
@@ -153,28 +157,77 @@ export class AudioSystem {
     this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL, t, 0.15);
   }
 
-  shoot(): void {
-    const ctx = this.ctx;
-    if (!ctx) return;
-    const t = ctx.currentTime;
-    // "Pew" retro: onda cuadrada que cae de agudo a grave muy rápido.
-    const osc = ctx.createOscillator();
-    osc.type = "square";
-    osc.frequency.setValueAtTime(900 * jitter(0.08), t);
-    osc.frequency.exponentialRampToValueAtTime(160, t + 0.09);
-    this.play(osc, envelope(ctx, t, 0.18, 0.005, 0.1), t, 0.11);
+  shoot(projectile: ProjectileId): void {
+    if (projectile === "cheese") {
+      // "Pew" retro: onda cuadrada que cae de agudo a grave muy rápido.
+      this.sweep("square", 900 * jitter(0.08), 160, 0.09, 0.18);
+    } else if (projectile === "crumb") {
+      // Golpe seco: estallido de ruido con un bombazo grave debajo.
+      this.noise("lowpass", 2600 * jitter(0.1), 300, 0.38, 0.6);
+      this.sweep("sine", 170 * jitter(0.05), 45, 0.32, 0.7);
+    } else {
+      this.twang();
+    }
   }
 
-  /** Impacto que no mata: un "tic" seco. */
-  hit(): void {
+  /** Impacto que no mata. */
+  hit(projectile: ProjectileId): void {
+    if (projectile === "cheese") this.sweep("square", 260 * jitter(0.1), 90, 0.04, 0.25); // "tic" blando
+    else if (projectile === "crumb") this.noise("bandpass", 2400 * jitter(0.2), 1500, 0.06, 0.5); // crujido
+    else this.sweep("triangle", 1100 * jitter(0.08), 520, 0.05, 0.5); // "toc" de madera
+  }
+
+  /** "Tuang" de elástico: nota que baja mientras tiembla cada vez menos. */
+  private twang(): void {
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime;
     const osc = ctx.createOscillator();
-    osc.type = "square";
-    osc.frequency.setValueAtTime(260 * jitter(0.1), t);
-    osc.frequency.exponentialRampToValueAtTime(90, t + 0.04);
-    this.play(osc, envelope(ctx, t, 0.25, 0.002, 0.05), t, 0.06);
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(330 * jitter(0.05), t);
+    osc.frequency.exponentialRampToValueAtTime(150, t + 0.6);
+    const lfo = ctx.createOscillator();
+    const lfoDepth = ctx.createGain();
+    lfo.frequency.value = 26;
+    lfoDepth.gain.setValueAtTime(90, t);
+    lfoDepth.gain.linearRampToValueAtTime(0, t + 0.6);
+    lfo.connect(lfoDepth).connect(osc.frequency);
+    lfo.start(t);
+    lfo.stop(t + 0.62);
+    this.play(osc, envelope(ctx, t, 0.3, 0.003, 0.6), t, 0.62);
+    this.noise("highpass", 3000, 3000, 0.025, 0.25); // chasquido al soltarlo
+  }
+
+  /** Tono que se desliza de una frecuencia a otra. */
+  private sweep(type: OscillatorType, from: number, to: number, duration: number, peak: number): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, t);
+    osc.frequency.exponentialRampToValueAtTime(to, t + duration);
+    this.play(osc, envelope(ctx, t, peak, 0.003, duration), t, duration + 0.02);
+  }
+
+  /** Ruido filtrado que se desliza de una frecuencia de corte a otra. */
+  private noise(filterType: BiquadFilterType, from: number, to: number, duration: number, peak: number): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (!this.noiseBuffer) {
+      this.noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * NOISE_LENGTH, ctx.sampleRate);
+      const samples = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = this.noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(from, t);
+    filter.frequency.exponentialRampToValueAtTime(to, t + duration);
+    source.connect(filter);
+    this.play(source, envelope(ctx, t, peak, 0.002, duration), t, duration + 0.02, 0, filter);
   }
 
   /** Chillido al morir. Las ratas grandes chillan más grave. */
@@ -235,10 +288,18 @@ export class AudioSystem {
     return gain;
   }
 
-  private play(source: OscillatorNode, env: GainNode, start: number, duration: number, pan = 0): void {
+  /** `output` es de dónde se toma el sonido si la fuente pasa antes por un filtro. */
+  private play(
+    source: AudioScheduledSourceNode,
+    env: GainNode,
+    start: number,
+    duration: number,
+    pan = 0,
+    output: AudioNode = source,
+  ): void {
     // StereoPanner: reparte el sonido entre izquierda (-1) y derecha (1).
     const panner = new StereoPannerNode(this.ctx!, { pan });
-    source.connect(env).connect(panner).connect(this.sfxBus);
+    output.connect(env).connect(panner).connect(this.sfxBus);
     source.start(start);
     source.stop(start + duration);
   }
