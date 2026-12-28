@@ -7,6 +7,7 @@ export interface WeaponDef {
   damage: number; // vida que saca cada impacto (misma unidad que RatType.health)
   fireRate: number; // disparos por segundo con el botón apretado
   projectiles: number; // proyectiles por disparo (más de uno sale en abanico)
+  spread: number; // radianes entre proyectiles vecinos del abanico (también con Salva de Boliche)
   projectileSpeed: number; // unidades por segundo
   projectileLifetime: number; // segundos
   projectileDiameter: number;
@@ -24,17 +25,19 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     damage: 10,
     fireRate: 5,
     projectiles: 1,
+    spread: 0.06,
     projectileSpeed: 30,
     projectileLifetime: 2,
     projectileDiameter: 0.15,
   },
   crumbShotgun: {
     name: "Escopeta de Migas",
-    text: "4 tiros en abanico, lenta",
+    text: "3 tiros en abanico, lenta",
     price: 150,
     damage: 10,
     fireRate: 2,
-    projectiles: 4,
+    projectiles: 3,
+    spread: 0.09,
     projectileSpeed: 25,
     projectileLifetime: 2,
     projectileDiameter: 0.12,
@@ -46,6 +49,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     damage: 40,
     fireRate: 1.5,
     projectiles: 1,
+    spread: 0.06,
     projectileSpeed: 60,
     projectileLifetime: 1,
     projectileDiameter: 0.1,

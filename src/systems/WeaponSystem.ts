@@ -8,7 +8,6 @@ import type { WeaponDef } from "../data/weapons";
 import type { PlayerView } from "./PlayerView";
 import { feetHeight, hitHeight, hitRadius, type Rat, type RatSystem } from "./RatSystem";
 
-const FAN_ANGLE = 0.06; // radianes entre proyectiles vecinos del abanico
 // Un click corto durante la espera se ignora, salvo que falte menos que esto (apenas adelantado).
 const CLICK_BUFFER = 0.08; // segundos
 const MUZZLE_OFFSET = 0.5; // distancia delante de la cámara donde nace el proyectil
@@ -103,7 +102,7 @@ export class WeaponSystem {
     const right = camera.getDirection(Vector3.Right());
     for (let i = 0; i < this.weapon.projectiles; i++) {
       // El primero va siempre a la mira; los demás se abren alternando lados: 0, +1, -1, +2...
-      const angle = Math.ceil(i / 2) * (i % 2 === 1 ? 1 : -1) * FAN_ANGLE;
+      const angle = Math.ceil(i / 2) * (i % 2 === 1 ? 1 : -1) * this.weapon.spread;
       this.launch(forward.scale(Math.cos(angle)).addInPlace(right.scale(Math.sin(angle))));
     }
   }

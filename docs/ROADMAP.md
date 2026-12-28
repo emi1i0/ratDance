@@ -29,6 +29,15 @@ Extras hechos fuera del plan:
 - [x] Menú inicial con botón "Jugar" y pantalla final con "Reintentar" / "Menú";
   "Menú" también en la pausa para abandonar la partida; Opciones pasa a ser un botón.
 
+Próximas mejoras (ideas, sin definir del todo):
+- [ ] **Jefas con comportamiento** — idea del usuario: una jefa que tira corredoras cerca del jugador.
+  Puede reusar el salto en arco de las corredoras (`leap` en `RatSystem.ts`), saliendo de la jefa.
+  A definir: cada cuánto tira y cuántas, a qué distancia caen, qué aviso da antes, si se frena
+  para tirar, y si las dos jefas de la oleada 10 hacen lo mismo.
+- [ ] **Más perks** — los va a idear el usuario después de jugar unas partidas (ver `posibles_perks.md`).
+- [ ] **Balance** — ajustar vida, cantidad de ratas, armas, personajes y precios según esas partidas.
+- [ ] **Detalles** — efecto al curarse y chillido de las corredoras al asomarse.
+
 Antes de publicar:
 - [ ] Volver a poner precios en la tienda: `FREE_SHOP = false` en `src/data/shop.ts` (hoy está todo
   gratis para probar más cómodo). Los precios siguen en `weapons.ts` y `characters.ts`; revisarlos.
