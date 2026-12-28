@@ -74,11 +74,16 @@ export class Game {
       scene,
       this.player,
       (type) => this.onRatKilled(type),
-      (cue) => this.audio.ratCue(cue),
+      (cue) => {
+        this.audio.ratCue(cue);
+        if (cue === "scratch") this.hud.notice("Se corta la música...");
+        if (cue === "silence") this.hud.notice("¡No dispares!");
+        if (cue === "music") this.hud.notice("");
+      },
     );
     this.waves = new WaveSystem(
       this.rats,
-      (wave, bossNotice) => this.hud.showWaveBanner(wave, bossNotice),
+      (wave, notice) => this.hud.showWaveBanner(wave, notice),
       () => (this.waves.wave % PERK_EVERY === 0 ? this.offerPerks() : this.waves.next()),
       () => this.endGame(true),
     );
@@ -117,6 +122,11 @@ export class Game {
     this.showMenu();
   }
 
+  /** Si la DJ cortó la música: el escenario apaga los focos. */
+  get silent(): boolean {
+    return this.rats.silent;
+  }
+
   update(dt: number): void {
     this.damageFlash = Math.max(0, this.damageFlash - DAMAGE_FLASH_FADE * dt);
     this.ui.damage.style.opacity = String(this.damageFlash);
@@ -151,7 +161,12 @@ export class Game {
   }
 
   private onRatKilled(type: RatType): void {
+    const before = this.run.health;
     this.run.ratKilled(type);
+    if (this.run.health > before) {
+      this.hud.heal();
+      this.audio.heal();
+    }
     this.audio.squeak(type.size);
   }
 
@@ -263,6 +278,7 @@ export class Game {
   /** Deja la partida en cero: sin ratas, sin proyectiles, sin perks, vida llena. */
   private clearRun(): void {
     this.audio.unmask();
+    this.hud.notice("");
     this.run = this.newRun();
     this.weapons.weapon = this.run.weapon;
     this.rats.clear();

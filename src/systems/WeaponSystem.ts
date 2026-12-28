@@ -11,7 +11,7 @@ const CLICK_BUFFER = 0.08; // segundos
 const MUZZLE_OFFSET = 0.5; // distancia delante de la cámara donde nace el proyectil
 
 const CRIT_MULTIPLIER = 1.8;
-const LOB_DISTANCE = 14; // los tiros en arco vuelven a pasar por la mira a esta distancia
+const LOB_DISTANCE = 19; // los tiros en arco vuelven a pasar por la mira a esta distancia
 const MUZZLE_BLEND_TIME = 0.15; // segundos que tarda el dibujo en juntarse con el recorrido real
 
 interface Projectile {
@@ -119,6 +119,7 @@ export class WeaponSystem {
     this.shotQueued = false;
     this.cooldown += 1 / this.weapon.fireRate; // += conserva el sobrante del frame: la cadencia queda exacta
     this.onShoot();
+    this.rats.hearShot();
     const camera = this.player.camera;
     // getDirection: convierte un eje local a mundo. En Babylon "adelante" es +Z (mano izquierda).
     const forward = camera.getDirection(Vector3.Forward());

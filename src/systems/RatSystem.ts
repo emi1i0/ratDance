@@ -30,6 +30,7 @@ const WINDUP_TIME = 0.9; // segundos frenada y titilando antes de tirar (aviso)
 const THROW_TIME = 1.2; // segundos de vuelo de la rata tirada
 const THROW_HOP = 4; // altura extra del arco
 const THROW_SPREAD = 0.45; // radianes entre las ratas de un mismo tiro
+const SILENCE_WARNING = 1; // segundos de aviso antes de cortar la música
 // Enfurecida: más rápida y al rojo.
 const ENRAGED_SPEED = 2.2; // multiplica la velocidad
 const ENRAGED_TINT: RatType["tint"] = [1.3, 0.25, 0.2];
@@ -55,7 +56,7 @@ export interface Rat {
   emerging: number; // segundos que le quedan saliendo de la ratonera (de negro a su color)
   goal: Vector3; // punto junto al jugador donde se frena
   leap?: Leap; // solo mientras está asomada al estante o en el aire
-  throwTimer: number; // segundos hasta el próximo tiro (solo si el tipo tira ratas)
+  actionTimer: number; // segundos hasta la próxima acción de la jefa (tirar ratas o cortar la música)
   sibling?: Rat; // la otra gemela, mientras viva
   enraged: boolean;
   still: boolean; // con el baile frenado
@@ -86,6 +87,7 @@ export class RatSystem {
   private alive: Rat[] = [];
   private manager: SpriteManager;
   private lastHole = -1;
+  private silence = 0; // segundos que faltan para que vuelva la música
 
   /** `onKill` se llama en toda muerte, sin importar qué la causó; `onCue`, cuando una avisa algo con sonido. */
   constructor(
@@ -105,6 +107,11 @@ export class RatSystem {
 
   /** Mueve las ratas y devuelve el daño total que le hicieron al jugador en este frame. */
   update(dt: number): number {
+    if (this.silence > 0) {
+      this.silence -= dt;
+      if (this.silence > 0) return 0; // todas congeladas
+      this.endSilence();
+    }
     let damage = 0;
     // Se copia la lista: las que se escapan se sacan de la original mientras la recorremos.
     for (const rat of [...this.alive]) {
@@ -122,6 +129,8 @@ export class RatSystem {
       if (rat.type.shy) setStill(rat, this.player.sees(rat.sprite.position));
       if (rat.still) continue;
       if (rat.type.throws && this.updateThrow(rat, dt)) continue; // frenada, preparando el tiro
+
+      if (rat.type.silences && this.updateSilence(rat, dt)) return damage;
 
       if (!this.advance(rat, rat.type.speed * (rat.enraged ? ENRAGED_SPEED : 1) * dt)) continue;
       if (rat.type.flees) this.remove(rat);
@@ -206,6 +215,7 @@ export class RatSystem {
     const start = this.pickPerch();
     const rat = this.create(type, start);
     if (!rat) return;
+    this.onCue("peek");
     const forward = new Vector3(rat.goal.x - start.x, 0, rat.goal.z - start.z).normalize();
     this.leap(rat, start.add(forward.scale(LEAP_DISTANCE)), { time: -PERCH_TIME, duration: LEAP_TIME, hop: LEAP_HOP });
   }
@@ -252,7 +262,7 @@ export class RatSystem {
       flash: 0,
       emerging: EMERGE_TIME,
       goal,
-      throwTimer: type.throws?.every ?? 0,
+      actionTimer: type.throws?.every ?? type.silences?.every ?? 0,
       enraged: false,
       still: false,
       ceiling: false,
@@ -273,15 +283,15 @@ export class RatSystem {
     const { type, count, every, landDistance } = rat.type.throws!;
     const pos = rat.sprite.position;
     // Ya está más cerca que donde caen: deja de tirar y va directo al jugador.
-    if (rat.throwTimer > WINDUP_TIME && Math.hypot(pos.x, pos.z) <= landDistance) return false;
+    if (rat.actionTimer > WINDUP_TIME && Math.hypot(pos.x, pos.z) <= landDistance) return false;
 
-    const wasWalking = rat.throwTimer > WINDUP_TIME;
-    rat.throwTimer -= dt;
-    if (rat.throwTimer > WINDUP_TIME) return false;
+    const wasWalking = rat.actionTimer > WINDUP_TIME;
+    rat.actionTimer -= dt;
+    if (rat.actionTimer > WINDUP_TIME) return false;
     if (wasWalking) this.onCue("windup");
-    if (rat.throwTimer > 0) return true;
+    if (rat.actionTimer > 0) return true;
 
-    rat.throwTimer = every + WINDUP_TIME;
+    rat.actionTimer = every + WINDUP_TIME;
     const angle = Math.atan2(pos.x, pos.z);
     for (let i = 0; i < count; i++) {
       const a = angle + (i - (count - 1) / 2) * THROW_SPREAD * 2;
@@ -293,6 +303,39 @@ export class RatSystem {
       this.leap(thrown, landing, { time: 0, duration: THROW_TIME, hop: THROW_HOP });
     }
     return true;
+  }
+
+  /** Cuenta hasta cortar la música. Devuelve true cuando la corta. */
+  private updateSilence(rat: Rat, dt: number): boolean {
+    const { every, duration } = rat.type.silences!;
+    const before = rat.actionTimer;
+    rat.actionTimer -= dt;
+    if (before > SILENCE_WARNING && rat.actionTimer <= SILENCE_WARNING) this.onCue("scratch");
+    if (rat.actionTimer > 0) return false;
+    rat.actionTimer = every + SILENCE_WARNING;
+    this.silence = duration;
+    for (const other of this.alive) setStill(other, true);
+    this.onCue("silence");
+    return true;
+  }
+
+  private endSilence(): void {
+    this.silence = 0;
+    for (const rat of this.alive) setStill(rat, false);
+    this.onCue("music");
+  }
+
+  /** Lo llama el arma con cada disparo: hacer ruido en el silencio enfurece a todas menos a la jefa. */
+  hearShot(): void {
+    if (this.silence <= 0) return;
+    for (const rat of this.alive) rat.enraged ||= !rat.type.boss;
+    this.endSilence();
+    this.onCue("enrage");
+  }
+
+  /** Si está cortada la música. */
+  get silent(): boolean {
+    return this.silence > 0;
   }
 
   /** Una ratonera al azar, nunca dos veces seguidas la misma. Devuelve la pared y el punto en el piso. */
@@ -327,6 +370,7 @@ export class RatSystem {
   }
 
   clear(): void {
+    this.silence = 0;
     for (const rat of this.alive) rat.sprite.dispose();
     this.alive.length = 0;
   }
@@ -338,6 +382,7 @@ export class RatSystem {
 
   private kill(rat: Rat): void {
     this.remove(rat);
+    if (rat.type.silences) this.endSilence(); // también corta un aviso a medias
     if (isLeader(rat) && !rat.enraged) {
       const followers = rat.conga!.line.filter((other) => this.alive.includes(other));
       for (const other of followers) other.enraged = true;
@@ -375,7 +420,7 @@ function updateLeap(rat: Rat, dt: number): void {
 function currentColor(rat: Rat): Color4 {
   const [r, g, b] = rat.enraged ? ENRAGED_TINT : isLeader(rat) ? LEADER_TINT : rat.type.tint;
   let light = BRIGHTNESS * clamp01(1 - rat.emerging / EMERGE_TIME);
-  if (rat.type.throws && rat.throwTimer < WINDUP_TIME) light *= 1.4 + 0.6 * Math.sin(rat.throwTimer * 20);
+  if (rat.type.throws && rat.actionTimer < WINDUP_TIME) light *= 1.4 + 0.6 * Math.sin(rat.actionTimer * 20);
   return new Color4(r * light, g * light, b * light, rat.type.shy ? SHY_ALPHA : 1);
 }
 

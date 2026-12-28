@@ -93,7 +93,7 @@ function play({ weapon, character, perks, skill, seed }: SimOptions, scene: Scen
     () => (won = true),
   );
   const weapons = new WeaponSystem(scene, player, rats, run.weapon, canvas.element, () => null, () => {}, () => {}, () => {});
-  const bot = new Bot(player, SKILLS[skill], seededRandom(seed + 1_000_003), () => weapons.weapon.projectileSpeed);
+  const bot = new Bot(player, SKILLS[skill], seededRandom(seed + 1_000_003), () => weapons.weapon.projectileSpeed, () => rats.silent);
 
   waves.start();
   while (!won && run.health > 0 && run.survived < MAX_TIME) {
@@ -118,7 +118,9 @@ class Bot {
   private last: Vector3 | null = null;
   private lastTarget: Rat | null = null;
 
-  constructor(private player: PlayerView, private skill: Skill, private random: () => number, private projectileSpeed: () => number) {}
+  constructor(private player: PlayerView, private skill: Skill, private random: () => number, private projectileSpeed: () => number,
+    private silent: () => boolean,
+  ) {}
 
   /** Mueve la mira y devuelve si aprieta el gatillo. */
   update(dt: number, rats: readonly Rat[]): boolean {
@@ -134,7 +136,7 @@ class Bot {
       this.refresh = AIM_REFRESH;
       this.error = { yaw: this.gauss() * this.skill.error, pitch: this.gauss() * this.skill.error };
     }
-    if (this.wait > 0) return false;
+    if (this.wait > 0 || this.silent()) return false; // el aviso de la DJ dura más que cualquier reacción
 
     // Apunta adelante de la que se mueve de costado, según lo que tarda en llegar el tiro.
     const now = best.sprite.position;

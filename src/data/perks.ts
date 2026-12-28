@@ -61,9 +61,9 @@ export const PERKS: Record<PerkId, PerkDef> = {
     name: "Vaso Descartable Extra",
     flavor: "Un trago más antes del colapso.",
     levels: [
-      { text: "+20 de vida máxima", mods: { maxHealth: 20 } },
       { text: "+40 de vida máxima", mods: { maxHealth: 40 } },
-      { text: "+60 de vida máxima", mods: { maxHealth: 60 } },
+      { text: "+80 de vida máxima", mods: { maxHealth: 80 } },
+      { text: "+120 de vida máxima", mods: { maxHealth: 120 } },
     ],
   },
   volley: {

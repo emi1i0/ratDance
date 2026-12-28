@@ -6,7 +6,7 @@ import { createDisco } from "./disco";
 import { createPantry } from "./pantry";
 
 /** Alacena discoteca. Devuelve la función que anima las luces en cada frame. */
-export function createEnvironment(scene: Scene): (dt: number) => void {
+export function createEnvironment(scene: Scene): (dt: number, dark: boolean) => void {
   // Luz ambiente que ilumina desde "arriba" con un color de suelo para las caras de abajo
   // (equivalente a HemisphereLight de three.js). Tenue: el color lo ponen los focos.
   const light = new HemisphericLight("light", new Vector3(0.3, 1, 0.2), scene);

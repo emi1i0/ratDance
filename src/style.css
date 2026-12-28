@@ -121,6 +121,15 @@ body {
 #threats i.vip { background: #ffe98a; }
 #threats i.boss:not(.on) { opacity: 0; }
 
+#hud .notice {
+  left: 50%;
+  top: 26%;
+  transform: translateX(-50%);
+  font-size: 26px;
+  color: #ffe98a;
+  white-space: nowrap;
+}
+
 /* Bordes rojos al recibir daño; la opacidad la maneja Game.ts. */
 #damage {
   position: fixed;
@@ -265,13 +274,16 @@ body {
   transform: translateX(-50%);
 }
 #hud .banner.show { animation: banner 2.2s ease-out; }
-/* Aviso de jefa bajo el cartel: en la fuente del HUD, rojo y titilando. */
+/* Aviso de jefa o de rata nueva bajo el cartel: en la fuente del HUD y titilando. */
 #hud .banner small {
-  display: block;
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
   margin-top: 16px;
-  text-align: center;
+  white-space: nowrap;
   font: 400 22px/1 var(--font-hud);
-  color: #ff4a3d;
+  color: #fff; /* blanco: el cartel rota los colores y a cualquier otro lo cambia */
   text-shadow: 3px 3px 0 var(--ink);
   animation: low-pulse 300ms steps(2) infinite;
 }
@@ -282,6 +294,13 @@ body {
   28%  { transform: translateX(-50%) scale(1) rotate(1deg); }
   70%  { opacity: 1; transform: translateX(-50%) scale(1) rotate(-1deg); filter: hue-rotate(300deg); }
   100% { opacity: 0; transform: translateX(-50%) scale(0.8) rotate(4deg); filter: hue-rotate(360deg); }
+}
+
+/* Curación: la barra de vida salta y destella en verde. */
+#hud .health.heal { animation: heal 350ms ease-out; }
+@keyframes heal {
+  0% { transform: scale(1.12); filter: drop-shadow(0 0 10px #8dff6a); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 0 #8dff6a); }
 }
 
 /* Mordida: el HUD entero tiembla. */

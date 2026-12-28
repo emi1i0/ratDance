@@ -15,12 +15,12 @@ punto de ser molesto.
 ## Loop
 1. **Menú / tienda** → elegir personaje y arma (desbloqueados con queso).
 2. **Partida** → oleadas de ratas; matar ratas da queso.
-3. **Cada 2 oleadas** → elegir un perk (mejora incremental, dura solo esa partida).
+3. **Cada 3 oleadas** → elegir un perk (mejora incremental, dura solo esa partida).
 4. **Boss** en oleadas clave.
 5. **Muerte o victoria** → se pierden los perks, se conserva el queso ganado.
 6. Volver a 1.
 
-Nivel por defecto (ajustable): **10 oleadas, boss en la 5 y en la 10**. Partidas cortas.
+Nivel por defecto (ajustable): **15 oleadas, jefa en la 5, la 10 y la 15**. Unos 5 minutos y medio de juego.
 
 ## Mecánicas
 
@@ -57,10 +57,13 @@ Nivel por defecto (ajustable): **10 oleadas, boss en la 5 y en la 10**. Partidas
   a 8 unidades del jugador. Se les puede pegar en el aire. De cerca deja de tirar y ataca.
 - **Gemelas** (oleada 10): salen a la vez de paredes opuestas. Al morir una, la otra se pone roja y
   camina 2,2 veces más rápido: conviene bajarlas parejo.
+- **DJ** (oleada 15): cada unos 5 s raya el disco (1 s de aviso), corta la música y apaga las luces 2 s.
+  Nadie se mueve. Si disparás antes de que vuelva la música, todas menos ella se enfurecen.
+- El cartel de cada oleada con algo nuevo dice en una línea cómo enfrentarlo (`notice` en `waves.ts`).
 
 ### Perks
 - Se eligen durante la partida y se mejoran de forma incremental.
-- Cada 2 oleadas (tras la 2, 4, 6 y 8) se elige 1 de 3 al azar; cada perk tiene 3 niveles.
+- Cada 3 oleadas (tras la 3, 6, 9 y 12) se elige 1 de 3 al azar; cada perk tiene 3 niveles.
 - Implementados: Cheddar Caliente, Golpe de Hi-Hat, Especias de Frasco, Vaso Descartable Extra,
   Salva de Boliche, Bajón de Medianoche (cura directo, sin migaja) y Rallador de Precisión. Todos salen con la misma
   probabilidad: todavía no hay rareza.

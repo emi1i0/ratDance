@@ -19,10 +19,13 @@ export interface RatType {
   flees?: boolean; // no ataca: cruza hasta otra ratonera y se escapa
   conga?: number; // sale una fila de tantas; si muere la primera, las demás se enfurecen
   ceiling?: boolean; // llega caminando por el techo y se descuelga
+  // Cada `every` segundos avisa y corta la música `duration` segundos: nadie se mueve, y si disparás
+  // antes de que vuelva, todas las demás se enfurecen.
+  silences?: { every: number; duration: number };
   twins?: boolean; // salen dos juntas, de paredes opuestas; si muere una, la otra se enfurece
 }
 
-export type RatTypeId = "common" | "runner" | "chonk" | "thrower" | "twins" | "shy" | "vip" | "conga" | "bat";
+export type RatTypeId = "common" | "runner" | "chonk" | "thrower" | "twins" | "shy" | "vip" | "conga" | "bat" | "djBoss";
 
 export const RAT_TYPES: Record<RatTypeId, RatType> = {
   common: { name: "Común", tint: [1, 1, 1], size: 2, health: 8, speed: 3, damagePerSecond: 10, reward: 1 },
@@ -61,11 +64,22 @@ export const RAT_TYPES: Record<RatTypeId, RatType> = {
     boss: "Viene la lanzadora",
     throws: { type: "runner", count: 2, every: 4, landDistance: 8 },
   },
+  djBoss: {
+    name: "DJ",
+    tint: [0.25, 1.3, 1.2],
+    size: 6,
+    health: 420,
+    speed: 1.1,
+    damagePerSecond: 40,
+    reward: 80,
+    boss: "Viene la DJ: si corta la música, no dispares",
+    silences: { every: 5, duration: 2 },
+  },
   twins: {
     name: "Gemela",
     tint: [0.7, 0.5, 1],
     size: 5,
-    health: 260,
+    health: 220,
     speed: 1.2,
     damagePerSecond: 35,
     reward: 50,

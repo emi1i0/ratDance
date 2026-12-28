@@ -33,7 +33,7 @@ export interface InstrumentCue extends SampleCue {
 
 const NOISE_LENGTH = 0.5; // segundos
 
-export type RatCue = "windup" | "enrage" | "vip" | "screech";
+export type RatCue = "windup" | "enrage" | "peek" | "vip" | "screech" | "scratch" | "silence" | "music";
 
 export class AudioSystem {
   private ctx: AudioContext | null = null;
@@ -187,6 +187,12 @@ export class AudioSystem {
     this.sweep("sine", 130 * jitter(0.08), 34, 0.4, 0.6);
   }
 
+  /** Mordisco crocante y nota que sube. */
+  heal(): void {
+    this.noise("bandpass", 1600, 900, 0.07, 0.4);
+    this.sweep("sine", 520, 1040, 0.18, 0.3);
+  }
+
   /** Campanita aguda de impacto crítico, encima del sonido normal. */
   critical(): void {
     this.sweep("triangle", 1900, 2500, 0.12, 0.3);
@@ -291,6 +297,16 @@ export class AudioSystem {
       }
       return;
     }
+    if (cue === "peek") return this.sweep("sine", 1300 * jitter(0.1), 2100, 0.1, 0.18); // "¿iik?" al asomarse
+    if (cue === "scratch") {
+      // Disco rayado: la púa va y viene.
+      for (const [i, [from, to]] of [[500, 2600], [2600, 400], [500, 3000], [3000, 250]].entries()) {
+        setTimeout(() => this.noise("bandpass", from, to, 0.14, 0.9), i * 150);
+      }
+      return;
+    }
+    if (cue === "silence") return this.fadeMusic(0);
+    if (cue === "music") return this.fadeMusic(MUSIC_LEVEL);
     if (cue === "screech") {
       this.sweep("sawtooth", 2400 * jitter(0.08), 3600, 0.12, 0.16);
       this.sweep("square", 3100 * jitter(0.08), 1500, 0.35, 0.12);
@@ -305,6 +321,12 @@ export class AudioSystem {
     osc.frequency.setValueAtTime(from, t);
     osc.frequency.exponentialRampToValueAtTime(to, t + duration);
     this.play(osc, envelope(ctx, t, 0.3, 0.05, duration), t, duration + 0.05);
+  }
+
+  private fadeMusic(level: number): void {
+    const { currentTime } = this.ctx!;
+    this.musicBus.gain.cancelScheduledValues(currentTime);
+    this.musicBus.gain.setTargetAtTime(level, currentTime, 0.03);
   }
 
   private bus(level: number): GainNode {

@@ -13,11 +13,12 @@ import { noise, pixelTexture } from "./textures";
 const BEAT = 0.5587; // segundos por golpe de la música (ver data/audio.ts)
 const FLOOR_TILES = 16; // baldosas por lado (par: la textura es un damero de 2x2 repetido)
 const BALL_HEIGHT = ROOM_HEIGHT - 5;
+const SPOT_INTENSITY = 2.2;
 const SPOT_SPIN = 0.5; // radianes por segundo
 const SPOT_COLORS = ["#ff2bd6", "#2ef2ff", "#ffc93c", "#7dff4a", "#ff4a3d"].map((c) => Color3.FromHexString(c));
 
-/** Piso, bola de espejos y luces de colores. Devuelve la función que las anima en cada frame. */
-export function createDisco(scene: Scene): (dt: number) => void {
+/** Piso, bola de espejos y luces de colores. Devuelve la función que las anima en cada frame (`dark` las apaga). */
+export function createDisco(scene: Scene): (dt: number, dark: boolean) => void {
   // Piso de cocina: damero blanco y negro, un píxel por baldosa. Fijo; solo lo tiñen los focos.
   const floor = CreateGround("floor", { width: ROOM_HALF * 2, height: ROOM_HALF * 2 }, scene);
   const floorTexture = pixelTexture(scene, "floor", 2, (ctx) => {
@@ -59,7 +60,7 @@ export function createDisco(scene: Scene): (dt: number) => void {
   // Tres focos que giran desde la bola. StandardMaterial calcula hasta 4 luces: estos y la ambiente.
   const spots = [0, 1, 2].map((i) => {
     const spot = new SpotLight(`spot${i}`, new Vector3(0, BALL_HEIGHT, 0), Vector3.Down(), 1.1, 6, scene);
-    spot.intensity = 2.2;
+    spot.intensity = SPOT_INTENSITY;
     return spot;
   });
   const aim = (angle: number) =>
@@ -71,11 +72,15 @@ export function createDisco(scene: Scene): (dt: number) => void {
   spots.forEach((spot, i) => spot.diffuse.copyFrom(colorAt(i, 0)));
   aim(0);
 
+  const light = (dark: boolean) => spots.forEach((spot) => (spot.intensity = dark ? 0 : SPOT_INTENSITY));
+
   // Con "reducir movimiento" activado en el sistema, la discoteca queda quieta.
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return (_dt, dark) => light(dark);
 
   let time = 0;
-  return (dt) => {
+  return (dt, dark) => {
+    light(dark);
+    if (dark) return; // sin música, la bola se frena
     time += dt;
     ball.rotation.y = time * SPOT_SPIN;
     aim(time * SPOT_SPIN);

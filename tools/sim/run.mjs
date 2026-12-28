@@ -136,6 +136,14 @@ function interval(p, n) {
   return [(center - margin) / scale, (center + margin) / scale];
 }
 
+/** Las 3 oleadas donde más se pierde, con el porcentaje de todas las partidas. */
+function deadliest(list) {
+  const deaths = new Map();
+  for (const r of list) if (!r.won) deaths.set(r.wave, (deaths.get(r.wave) ?? 0) + 1);
+  const top = [...deaths].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  return top.map(([wave, count]) => `${wave}: ${Math.round((count / list.length) * 100)}%`).join(" ") || "-";
+}
+
 function print(rows, results) {
   const mean = (list, f) => list.reduce((sum, r) => sum + f(r), 0) / list.length;
   const table = rows.map((row, i) => {
@@ -150,6 +158,7 @@ function print(rows, results) {
       "Oleada media": mean(list, (r) => r.wave).toFixed(1),
       "Daño recibido": Math.round(mean(list, (r) => r.damageTaken)),
       "Segundos al ganar": winners.length ? Math.round(mean(winners, (r) => r.time)) : "-",
+      "Muere más en": deadliest(list),
       Queso: Math.round(mean(list, (r) => r.money)),
     };
   });

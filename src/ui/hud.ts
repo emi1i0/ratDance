@@ -17,6 +17,7 @@ export class Hud {
   private waveText: HTMLElement;
   private moneyText: HTMLElement;
   private banner: HTMLElement;
+  private noticeText: HTMLElement;
   private last = { health: -1, maxHealth: -1, wave: -1, money: -1 };
 
   constructor(private root: HTMLElement) {
@@ -28,11 +29,12 @@ export class Hud {
     this.waveText = get(".wave");
     this.moneyText = get(".money");
     this.banner = get(".banner");
+    this.noticeText = get(".notice");
 
     // Las animaciones de "una sola vez" se quitan solas al terminar, para poder repetirlas.
-    for (const el of [root, this.moneyText]) {
+    for (const el of [root, this.moneyText, this.health]) {
       el.addEventListener("animationend", (e) => {
-        if (e.target === el) el.classList.remove("hurt", "bump");
+        if (e.target === el) el.classList.remove("hurt", "bump", "heal");
       });
     }
   }
@@ -66,8 +68,17 @@ export class Hud {
     this.root.classList.add("hurt");
   }
 
-  showWaveBanner(wave: number, bossNotice?: string): void {
-    this.banner.innerHTML = `Oleada ${wave}` + (bossNotice ? `<small>${bossNotice}</small>` : "");
+  heal(): void {
+    this.health.classList.add("heal");
+  }
+
+  /** Aviso corto y fijo bajo la mira; vacío lo saca. */
+  notice(text: string): void {
+    this.noticeText.textContent = text;
+  }
+
+  showWaveBanner(wave: number, notice?: string): void {
+    this.banner.innerHTML = `Oleada ${wave}` + (notice ? `<small>${notice}</small>` : "");
     // Reiniciar la animación CSS: sacar la clase, forzar reflow y volver a ponerla.
     this.banner.classList.remove("show");
     void this.banner.offsetWidth;
