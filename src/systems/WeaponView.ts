@@ -20,6 +20,7 @@ export class WeaponView {
   private current: WeaponModel | null = null;
   private weapon: WeaponDef | null = null;
   private recoil = 0; // 0 = reposo, 1 = recién disparada
+  private sinceShot = Infinity; // segundos
   private drag = { yaw: 0, pitch: 0 };
   private last = { yaw: 0, pitch: 0 };
   private time = 0;
@@ -43,11 +44,13 @@ export class WeaponView {
     this.current = model;
     model.root.setEnabled(true);
     this.recoil = 0;
+    this.sinceShot = Infinity;
     this.pose();
   }
 
   kick(): void {
     this.recoil = 1;
+    this.sinceShot = 0;
   }
 
   /** Punta del caño en el mundo, o null si el arma no tiene modelo. */
@@ -59,6 +62,7 @@ export class WeaponView {
 
   update(dt: number): void {
     this.time += dt;
+    this.sinceShot += dt;
     this.recoil *= Math.exp(-RECOIL_RECOVERY * dt);
     const { x: pitch, y: yaw } = this.player.camera.rotation;
     if (!this.calm) {
@@ -74,14 +78,16 @@ export class WeaponView {
     if (!this.current || !this.weapon?.view) return;
     const kick = this.recoil * this.weapon.view.recoil;
     const bob = this.calm ? 0 : BOB;
-    const { root, squash } = this.current;
+    const { root, squash, setCharge } = this.current;
     root.position.set(
       REST.x + this.drag.yaw * 0.5 + Math.sin(this.time * 1.3) * bob,
       REST.y - this.drag.pitch * 0.5 + Math.sin(this.time * 2.6) * bob,
-      REST.z - kick * RECOIL_BACK,
+      REST.z - (this.weapon.view.closer ?? 0) - kick * RECOIL_BACK,
     );
     root.rotation.set(this.drag.pitch - kick * RECOIL_PITCH, REST_YAW + this.drag.yaw, 0);
-    squash.scaling.set(1 + kick * 0.12, 1 - kick * 0.18, 1 - kick * 0.12); // el queso se aplasta y vuelve
+    squash.scaling.set(1 + kick * 0.12, 1 - kick * 0.18, 1 - kick * 0.12); // el cuerpo se aplasta y vuelve
+    // Se carga en la segunda mitad de la espera entre tiros.
+    setCharge?.(Math.max(0, Math.min(1, this.sinceShot * this.weapon.fireRate * 2 - 1)));
   }
 }
 

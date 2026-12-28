@@ -1,10 +1,8 @@
 import type { Scene } from "@babylonjs/core/scene";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { Color3 } from "@babylonjs/core/Maths/math.color";
-import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
-import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import type { WeaponDef } from "../data/weapons";
+import { createProjectile, PROJECTILES } from "../scene/projectileModels";
 import type { PlayerView } from "./PlayerView";
 import { feetHeight, hitHeight, hitRadius, type Rat, type RatSystem } from "./RatSystem";
 
@@ -15,10 +13,11 @@ const MUZZLE_OFFSET = 0.5; // distancia delante de la cámara donde nace el proy
 const MUZZLE_BLEND_TIME = 0.15; // segundos que tarda el dibujo en juntarse con el recorrido real
 
 interface Projectile {
-  mesh: Mesh; // solo el dibujo: la colisión usa `position`
+  mesh: AbstractMesh; // solo el dibujo: la colisión usa `position`
   position: Vector3;
   drawOffset: Vector3; // del recorrido real al caño del arma; se achica hasta desaparecer
   velocity: Vector3;
+  spin: number; // radianes por segundo, solo visual
   damage: number;
   age: number;
 }
@@ -26,7 +25,6 @@ interface Projectile {
 /** Disparo, proyectiles y colisión. Avisa cada disparo e impacto; `Game` decide qué suena y qué se ve. */
 export class WeaponSystem {
   private projectiles: Projectile[] = [];
-  private material: StandardMaterial;
   private triggerHeld = false;
   private shotQueued = false; // un click corto dispara aunque se suelte antes de que toque
   private cooldown = 0; // segundos hasta poder disparar de nuevo
@@ -42,10 +40,6 @@ export class WeaponSystem {
     private onShoot: () => void,
     private onHit: (point: Vector3, killed: boolean) => void,
   ) {
-    this.material = new StandardMaterial("projectileMat", scene);
-    this.material.emissiveColor = new Color3(1, 0.9, 0.2);
-    this.material.disableLighting = true; // brilla con su color propio, sin depender de la luz
-
     // El primer click solo captura el mouse; se dispara recién con el mouse capturado.
     canvas.addEventListener("mousedown", (e) => {
       if (e.button !== 0 || !this.player.isLocked) return;
@@ -71,6 +65,7 @@ export class WeaponSystem {
       p.age += dt;
       const blend = Math.max(0, 1 - p.age / MUZZLE_BLEND_TIME);
       p.mesh.position.copyFrom(p.position).addInPlace(p.drawOffset.scale(blend));
+      p.mesh.rotation.x += p.spin * dt; // da vueltas hacia adelante
 
       // Si el tramo cruza varias ratas, le pega a la primera en el camino (menor t).
       let hit: { rat: Rat; point: Vector3; t: number } | null = null;
@@ -115,14 +110,15 @@ export class WeaponSystem {
   }
 
   private launch(direction: Vector3): void {
-    const { damage, projectileSpeed, projectileDiameter } = this.weapon;
-    const mesh = CreateSphere("projectile", { diameter: projectileDiameter, segments: 4 }, this.scene);
-    mesh.material = this.material;
+    const { damage, projectileSpeed, projectile } = this.weapon;
+    const mesh = createProjectile(this.scene, projectile);
     // La bala real sale del centro de la cámara, así pega justo en la mira; el dibujo sale del caño.
     const position = this.player.camera.position.add(direction.scale(MUZZLE_OFFSET));
     const drawOffset = this.muzzle()?.subtract(position) ?? Vector3.Zero();
     mesh.position = position.add(drawOffset);
-    this.projectiles.push({ mesh, position, drawOffset, velocity: direction.scale(projectileSpeed), damage, age: 0 });
+    mesh.lookAt(mesh.position.add(direction)); // punta hacia adelante
+    const velocity = direction.scale(projectileSpeed);
+    this.projectiles.push({ mesh, position, drawOffset, velocity, spin: PROJECTILES[projectile].spin, damage, age: 0 });
   }
 
   private remove(index: number): void {

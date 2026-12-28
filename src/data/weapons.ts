@@ -1,5 +1,6 @@
 // Armas. Valores placeholder hasta que se definan las reales.
 
+import type { ProjectileId } from "../scene/projectileModels";
 import type { WeaponModelId } from "../scene/weaponModels";
 
 export interface WeaponDef {
@@ -12,9 +13,14 @@ export interface WeaponDef {
   spread: number; // radianes entre proyectiles vecinos del abanico (también con Salva de Boliche)
   projectileSpeed: number; // unidades por segundo
   projectileLifetime: number; // segundos
-  projectileDiameter: number;
+  projectile: ProjectileId; // cómo se ve lo que tira
   // Cómo se ve en la mano; sin esto no se ve. `muzzle` es la punta del caño relativa a la cámara.
-  view?: { model: WeaponModelId; muzzle: [x: number, y: number, z: number]; recoil: number };
+  view?: {
+    model: WeaponModelId;
+    muzzle: [x: number, y: number, z: number];
+    recoil: number;
+    closer?: number; // cuánto más pegada al cuerpo que las demás
+  };
 }
 
 export type WeaponId = "cheeseGun" | "crumbShotgun" | "toothpickCrossbow";
@@ -32,7 +38,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     spread: 0.06,
     projectileSpeed: 30,
     projectileLifetime: 2,
-    projectileDiameter: 0.15,
+    projectile: "cheese",
     view: { model: "cheeseGun", muzzle: [0.31, -0.32, 1.42], recoil: 1 },
   },
   crumbShotgun: {
@@ -45,7 +51,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     spread: 0.09,
     projectileSpeed: 25,
     projectileLifetime: 2,
-    projectileDiameter: 0.12,
+    projectile: "crumb",
+    view: { model: "crumbShotgun", muzzle: [0.3, -0.31, 1.38], recoil: 1.7, closer: 0.17 },
   },
   toothpickCrossbow: {
     name: "Ballesta de Escarbadientes",
@@ -57,6 +64,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     spread: 0.06,
     projectileSpeed: 60,
     projectileLifetime: 1,
-    projectileDiameter: 0.1,
+    projectile: "toothpick",
+    view: { model: "toothpickCrossbow", muzzle: [0.31, -0.24, 1.4], recoil: 1.2 },
   },
 };

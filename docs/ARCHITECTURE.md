@@ -16,6 +16,7 @@ src/
     disco.ts         # piso de cocina, bola de espejos y focos de colores al ritmo de la música
     shapes.ts        # contornos extruidos con la textura derecha (comida y armas)
     weaponModels.ts  # armas low-poly en la mano
+    projectileModels.ts # lo que tira cada arma
     textures.ts      # texturas chicas pintadas por código
   systems/
     PlayerView.ts    # cámara fija en primera persona + pointer lock
