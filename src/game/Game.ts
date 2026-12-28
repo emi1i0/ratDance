@@ -217,6 +217,7 @@ export class Game {
   private endGame(won: boolean): void {
     if (this.state === "gameOver") return;
     this.state = "gameOver";
+    this.hud.notice(""); // por si terminó en pleno aviso de la DJ
     document.exitPointerLock();
     if (!won) this.audio.gameOver(); // música ahogada + "trombón triste" con el sonido de game over
     this.progress.earn(this.run.money);

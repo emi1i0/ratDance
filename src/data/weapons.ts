@@ -15,6 +15,7 @@ export interface WeaponDef {
   projectileLifetime: number; // segundos
   gravity?: number; // si está, el tiro vuela en arco (unidades/s²)
   splash?: number; // radio de la explosión al pegar o tocar el piso; todas adentro reciben el daño entero
+  returns?: number; // si está, atraviesa a las ratas, pega la vuelta a esta distancia y les pega de nuevo
   // Solo los dan los perks (ver PerkSystem.applyToWeapon):
   extraProjectiles?: number; // tiros de más, a los costados de los propios del arma
   extraDamage?: number; // daño de cada tiro de más
@@ -29,7 +30,7 @@ export interface WeaponDef {
   };
 }
 
-export type WeaponId = "cheeseGun" | "crumbShotgun" | "toothpickCrossbow" | "toaster";
+export type WeaponId = "cheeseGun" | "crumbShotgun" | "toothpickCrossbow" | "toaster" | "vinyl";
 
 export const DEFAULT_WEAPON: WeaponId = "cheeseGun";
 
@@ -72,6 +73,20 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     projectileLifetime: 1,
     projectile: "toothpick",
     view: { model: "toothpickCrossbow", muzzle: [0.31, -0.24, 1.4], recoil: 1.2 },
+  },
+  vinyl: {
+    name: "Vinilo",
+    text: "Atraviesa a las ratas y vuelve",
+    price: 350,
+    damage: 20,
+    fireRate: 1.6,
+    projectiles: 1,
+    spread: 0.12,
+    projectileSpeed: 26,
+    projectileLifetime: 4,
+    returns: 23,
+    projectile: "record",
+    view: { model: "vinyl", muzzle: [0.33, -0.2, 1], recoil: 0.9 },
   },
   toaster: {
     name: "Tostadora",

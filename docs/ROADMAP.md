@@ -40,6 +40,7 @@ El plan completo de contenido, con su análisis, está en `PLAN_CONTENIDO.md` (p
   Cada una tiene su proyectil, sus pedacitos al pegar y sus sonidos.
 - [x] **Tostadora** — cuarta arma: dos tostadas en arco que explotan en área (`gravity` y `splash` son
   datos del arma, listos para reusar).
+- [x] **Vinilo** — quinta arma: atraviesa a las ratas, pega la vuelta y les pega de nuevo (`returns`).
 - [x] **Tímida** — solo avanza cuando no la mirás.
 - [x] **VIP dorada** — no ataca: cruza de una ratonera a otra y suelta mucho queso si la matás.
 - [x] **Conga** — fila de ratas; si matás a la primera, el resto acelera.

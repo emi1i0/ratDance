@@ -253,6 +253,9 @@ body {
   50% { opacity: 0.35; }
 }
 
+/* En la tienda, los personajes arrancan en su propia fila. */
+.menu.shop [data-action="weapon"] + [data-action="character"] { grid-column-start: 1; }
+
 /* ---------- Momentos caóticos ---------- */
 
 /* Cartel de oleada: neón de discoteca con aberración cromática y tambaleo. */

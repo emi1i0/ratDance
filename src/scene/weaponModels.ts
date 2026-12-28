@@ -19,13 +19,14 @@ export interface WeaponModel {
   setCharge?: (charge: number) => void;
 }
 
-export type WeaponModelId = "cheeseGun" | "crumbShotgun" | "toothpickCrossbow" | "toaster";
+export type WeaponModelId = "cheeseGun" | "crumbShotgun" | "toothpickCrossbow" | "toaster" | "vinyl";
 
 export const WEAPON_MODELS: Record<WeaponModelId, (scene: Scene) => WeaponModel> = {
   cheeseGun: createCheeseGun,
   crumbShotgun: createCrumbShotgun,
   toothpickCrossbow: createToothpickCrossbow,
   toaster: createToaster,
+  vinyl: createVinyl,
 };
 
 /** Cuña de queso con caño de lata y mango de madera. */
@@ -141,6 +142,33 @@ function createToaster(scene: Scene): WeaponModel {
     toasts.setEnabled(charge > 0);
     toasts.position.y = -0.04 + 0.17 * charge; // se van asomando por las ranuras
     lever.position.y = -0.06 + 0.1 * charge;
+  };
+  setCharge(1);
+  return { root, squash, setCharge };
+}
+
+/** Tocadiscos de madera: el disco sale volando y aparece otro en el plato. */
+function createVinyl(scene: Scene): WeaponModel {
+  const { root, squash, add, tube, box, material } = kit(scene, "vinyl");
+  const wood = material("wood", 32, woodPaint);
+  const metal = material("metal", 16, metalPaint);
+  const black = material("black", 16, speckle("#2b2536", 0.4));
+  const label = material("label", 16, speckle("#ff4fa0", 0.1));
+
+  add(box(0.42, 0.12, 0.46), wood, squash, 0, -0.06, 0.08);
+  add(tube(0.02, 0.34), metal, squash, -0.02, 0.01, 0.1); // plato
+  for (const x of [0.1, 0.16]) add(tube(0.03, 0.05), label, squash, x, -0.06, -0.16).rotation.x = Math.PI / 2; // perillas
+  add(tube(0.07, 0.05), metal, root, 0.17, 0.03, 0.26); // brazo de la púa
+  add(box(0.02, 0.02, 0.24), metal, root, 0.14, 0.07, 0.16).rotation.y = 0.3;
+
+  const record = new TransformNode("record", scene);
+  record.parent = root;
+  add(tube(0.02, 0.38), black, record, 0, 0, 0);
+  add(tube(0.026, 0.13), label, record, 0, 0, 0);
+  const setCharge = (charge: number) => {
+    record.setEnabled(charge > 0);
+    record.position.set(-0.02, 0.035 + 0.12 * (1 - charge), 0.1); // baja hasta el plato
+    record.rotation.y = charge * 5;
   };
   setCharge(1);
   return { root, squash, setCharge };

@@ -22,6 +22,8 @@ interface Projectile {
   spin: number; // radianes por segundo, solo visual
   damage: number;
   age: number;
+  struck?: Set<Rat>; // si atraviesa: a las que ya les pegó en este viaje
+  returning: boolean;
 }
 
 /** Disparo, proyectiles y colisión. Avisa cada disparo e impacto; `Game` decide qué suena y qué se ve. */
@@ -71,6 +73,10 @@ export class WeaponSystem {
       p.mesh.position.copyFrom(p.position).addInPlace(p.drawOffset.scale(blend));
       p.mesh.rotation.x += p.spin * dt; // da vueltas hacia adelante
 
+      if (p.struck) {
+        if (this.updateReturning(p, p.struck, from)) this.remove(i);
+        continue;
+      }
       // Si el tramo cruza varias ratas, le pega a la primera en el camino (menor t).
       let hit: { rat: Rat; point: Vector3; t: number } | null = null;
       for (const rat of this.rats.rats) {
@@ -82,6 +88,29 @@ export class WeaponSystem {
       else if (hit) this.strike(hit.rat, hit.point, p.damage);
       if (hit || landed || p.age > this.weapon.projectileLifetime) this.remove(i);
     }
+  }
+
+  /** Tiro que atraviesa y vuelve. Devuelve true cuando llega de nuevo a la mano. */
+  private updateReturning(p: Projectile, struck: Set<Rat>, from: Vector3): boolean {
+    for (const rat of [...this.rats.rats]) {
+      const hit = struck.has(rat) ? null : segmentHit(from, p.position, rat);
+      if (!hit) continue;
+      struck.add(rat);
+      this.strike(rat, hit.point, p.damage);
+    }
+    const toHand = this.player.camera.position.subtract(p.position);
+    const speed = p.velocity.length();
+    if (p.returning) {
+      p.velocity = toHand.normalizeToNew().scaleInPlace(speed);
+      return toHand.length() < MUZZLE_OFFSET + speed / 30 || p.age > this.weapon.projectileLifetime;
+    }
+    // Pega la vuelta a su distancia máxima o al rebotar en el piso, y puede volver a pegarles.
+    if (toHand.length() >= (this.weapon.returns ?? 0) || p.position.y < 0) {
+      p.position.y = Math.max(0, p.position.y);
+      p.returning = true;
+      struck.clear();
+    }
+    return false;
   }
 
   private strike(rat: Rat, point: Vector3, damage: number): void {
@@ -143,7 +172,17 @@ export class WeaponSystem {
     mesh.lookAt(mesh.position.add(direction)); // punta hacia adelante
     const velocity = direction.scale(projectileSpeed);
     velocity.y += ((this.weapon.gravity ?? 0) * LOB_DISTANCE) / projectileSpeed / 2;
-    this.projectiles.push({ mesh, position, drawOffset, velocity, spin: PROJECTILES[projectile].spin, damage, age: 0 });
+    this.projectiles.push({
+      mesh,
+      position,
+      drawOffset,
+      velocity,
+      spin: PROJECTILES[projectile].spin,
+      damage,
+      age: 0,
+      struck: this.weapon.returns ? new Set() : undefined,
+      returning: false,
+    });
   }
 
   private remove(index: number): void {

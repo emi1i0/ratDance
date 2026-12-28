@@ -31,4 +31,5 @@ FPS estacionario de oleadas para navegador: ratas bailarinas (meme) atacan desde
 - docs/ARCHITECTURE.md — carpetas, comunicación entre sistemas, estados
 - docs/TECH_DECISIONS.md — decisiones técnicas y por qué
 - docs/ROADMAP.md — hitos y estado
+- docs/AVANCES.md — registro de lo hecho por sesión, con mediciones y decisiones pendientes
 - docs/PLAN_CONTENIDO.md — ideas de contenido y su análisis (propuesta, no decidido)

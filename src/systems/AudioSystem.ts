@@ -165,6 +165,10 @@ export class AudioSystem {
       // Golpe seco: estallido de ruido con un bombazo grave debajo.
       this.noise("lowpass", 2600 * jitter(0.1), 300, 0.38, 0.6);
       this.sweep("sine", 170 * jitter(0.05), 45, 0.32, 0.7);
+    } else if (projectile === "record") {
+      // "Fiu-fiu": scratch corto y el disco cortando el aire.
+      this.noise("bandpass", 700, 2800 * jitter(0.1), 0.1, 0.7);
+      this.sweep("sine", 420 * jitter(0.05), 760, 0.3, 0.18);
     } else if (projectile === "toast") {
       // "¡Clac!" de la palanca y el resorte que sube.
       this.noise("highpass", 1800, 2600, 0.04, 0.5);
@@ -178,6 +182,7 @@ export class AudioSystem {
   hit(projectile: ProjectileId): void {
     if (projectile === "cheese") this.sweep("square", 260 * jitter(0.1), 90, 0.04, 0.25); // "tic" blando
     else if (projectile === "crumb") this.noise("bandpass", 2400 * jitter(0.2), 1500, 0.06, 0.5); // crujido
+    else if (projectile === "record") this.sweep("square", 700 * jitter(0.1), 350, 0.04, 0.2); // "tac" de plástico
     else if (projectile === "toast") this.noise("lowpass", 900, 300, 0.07, 0.4); // golpe sordo
     else this.sweep("triangle", 1100 * jitter(0.08), 520, 0.05, 0.5); // "toc" de madera
   }
@@ -324,7 +329,8 @@ export class AudioSystem {
   }
 
   private fadeMusic(level: number): void {
-    const { currentTime } = this.ctx!;
+    if (!this.ctx) return;
+    const { currentTime } = this.ctx;
     this.musicBus.gain.cancelScheduledValues(currentTime);
     this.musicBus.gain.setTargetAtTime(level, currentTime, 0.03);
   }
