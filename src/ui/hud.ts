@@ -17,7 +17,7 @@ export class Hud {
   private waveText: HTMLElement;
   private moneyText: HTMLElement;
   private banner: HTMLElement;
-  private last = { health: -1, wave: -1, money: -1 };
+  private last = { health: -1, maxHealth: -1, wave: -1, money: -1 };
 
   constructor(private root: HTMLElement) {
     const get = (selector: string) => root.querySelector(selector) as HTMLElement;
@@ -40,13 +40,14 @@ export class Hud {
   /** Se llama cada frame; solo toca el DOM cuando algo cambió. */
   update({ health, maxHealth, wave, totalWaves, money }: HudData): void {
     const hp = Math.max(0, Math.ceil(health));
-    if (hp !== this.last.health) {
+    if (hp !== this.last.health || maxHealth !== this.last.maxHealth) {
       const width = `${(hp / maxHealth) * 100}%`;
       this.healthFill.style.width = width;
       this.healthGhost.style.width = width; // el CSS le da retraso: queda el rastro rosa
       this.healthText.textContent = String(hp);
       this.health.classList.toggle("low", hp / maxHealth <= LOW_HEALTH_RATIO);
       this.last.health = hp;
+      this.last.maxHealth = maxHealth;
     }
     if (wave !== this.last.wave) {
       this.waveText.textContent = `Oleada ${wave}/${totalWaves}`;

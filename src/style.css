@@ -326,6 +326,26 @@ body {
   box-shadow: var(--hard-shadow);
   transform: none;
 }
+/* Elección de perk: los mismos botones de queso, en formato tarjeta. */
+.perks { align-items: stretch; }
+.perks button {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 250px;
+  padding: 20px 16px;
+  line-height: 1.5;
+  text-align: center;
+}
+.perks small { font-size: 10px; }
+.perks strong { font-size: 16px; font-weight: 400; }
+.perks span { font-size: 12px; }
+.perks em {
+  margin-top: auto; /* las frases quedan alineadas abajo */
+  font-size: 9px;
+  font-style: normal;
+}
+
 .controls {
   font-size: 10px;
   color: var(--rat-pink);

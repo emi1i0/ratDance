@@ -15,7 +15,9 @@ Cada hito termina en algo jugable/visible en el navegador. Se trabaja de a uno.
   tamaño y stats; boss en oleadas 5 y 10; victoria al final.
 - [x] **7. Audio** — música del meme en loop (intro + loop sin cortes), disparo, impacto y
   chillido al morir sintetizados; volumen en Opciones.
-- [ ] **8. Perks** — al terminar cada oleada, elegir 1 de 3 perks; se pierden al morir.
+- [x] **8. Perks** — al terminar cada oleada, elegir 1 de 3 perks; se pierden al morir.
+  Primera tanda de 6 perks simples con 3 niveles; el resto del catálogo está en `posibles_perks.md`.
+  Incluye disparo automático al mantener el click y vida/daño en escala ×10.
 - [ ] **9. Meta-progresión** — queso persistente en `localStorage`, tienda y selección de
   personaje/arma (placeholders).
 - [x] **10. Sprite del meme** — spritesheet real de la rata bailando, fiel al GIF.

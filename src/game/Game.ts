@@ -1,4 +1,5 @@
 import type { Scene } from "@babylonjs/core/scene";
+import { PerkSystem } from "../systems/PerkSystem";
 import { PlayerView } from "../systems/PlayerView";
 import { RatSystem } from "../systems/RatSystem";
 import { TOTAL_WAVES, WaveSystem } from "../systems/WaveSystem";
@@ -7,20 +8,24 @@ import { HitEffects } from "../systems/HitEffects";
 import { AudioSystem } from "../systems/AudioSystem";
 import { DAMAGE_SOUND, GAME_OVER_SOUND, MUSIC } from "../data/audio";
 import { CHARACTERS } from "../data/characters";
+import type { PerkId } from "../data/perks";
 import type { RatType } from "../data/rats";
 import { WEAPONS } from "../data/weapons";
 import { Hud } from "../ui/hud";
+import { endScreen, menuScreen, pauseScreen, perkScreen } from "../ui/screens";
 import { loadSettings, SettingsPanel } from "../ui/settings";
 
 const DAMAGE_FLASH_OPACITY = 0.6;
 const DAMAGE_FLASH_FADE = 2; // opacidad por segundo
-// Al morir el jugador suele seguir clickeando: los botones del final esperan un poco
-// para que ese click no aprete "Reintentar" sin querer.
-const END_BUTTONS_DELAY = 800; // ms
+// Al morir o limpiar la oleada el jugador suele seguir clickeando: los botones esperan un poco
+// para que ese click no elija algo sin querer.
+const BUTTONS_DELAY = 800; // ms
+const PERK_CHOICES = 3;
 
 // "menu" es la pantalla inicial. Sin mouse capturado no corre la simulación ("paused").
+// "perkChoice": entre oleadas, simulación congelada y mouse libre para elegir.
 // "gameOver" cubre el fin de la partida, tanto si moriste como si ganaste.
-type State = "menu" | "paused" | "playing" | "gameOver";
+type State = "menu" | "paused" | "playing" | "perkChoice" | "gameOver";
 
 export interface GameUI {
   overlay: HTMLElement;
@@ -44,6 +49,7 @@ export class Game {
   private rats: RatSystem;
   private waves: WaveSystem;
   private weapons: WeaponSystem;
+  private perks = new PerkSystem();
   private effects: HitEffects;
   private audio = new AudioSystem();
   private hud: Hud;
@@ -65,6 +71,7 @@ export class Game {
     this.waves = new WaveSystem(
       this.rats,
       (wave, hasBoss) => this.hud.showWaveBanner(wave, hasBoss),
+      () => this.offerPerks(),
       () => this.endGame(true),
     );
     this.effects = new HitEffects(scene, ui.hitmarker);
@@ -110,20 +117,57 @@ export class Game {
     }
     this.hud.update({
       health: this.health,
-      maxHealth: this.character.maxHealth,
+      maxHealth: this.maxHealth,
       wave: this.waves.wave,
       totalWaves: TOTAL_WAVES,
       money: this.money,
     });
   }
 
+  private get maxHealth(): number {
+    return this.character.maxHealth + this.perks.total("maxHealth");
+  }
+
   private onRatKilled(type: RatType): void {
     this.kills++;
     this.money += type.reward;
     this.audio.squeak(type.size);
+    if (Math.random() < this.perks.total("healChance")) {
+      this.health = Math.min(this.maxHealth, this.health + this.perks.total("healAmount"));
+    }
+  }
+
+  /** Oleada limpia: congela la partida y muestra las tarjetas. */
+  private offerPerks(): void {
+    this.state = "perkChoice"; // antes de soltar el mouse, para que onLockChange no lo tome como pausa
+    document.exitPointerLock();
+    this.showOverlay("perks", perkScreen(this.perks.roll(PERK_CHOICES)));
+    this.enableButtonsSoon();
+  }
+
+  private choosePerk(id: PerkId): void {
+    const previousMax = this.maxHealth;
+    this.perks.take(id);
+    this.health += this.maxHealth - previousMax; // la vida máxima nueva viene llena
+    this.weapons.weapon = this.perks.applyToWeapon(WEAPONS.placeholder);
+    // Queda en pausa hasta recapturar el mouse; si el navegador lo rechaza, se ve la pantalla de pausa.
+    this.state = "paused";
+    this.ui.overlay.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    this.waves.next();
+    this.player.lock(() => this.showOverlay("pause", pauseScreen()));
+  }
+
+  /** Habilita los botones del overlay después de una espera corta. */
+  private enableButtonsSoon(): void {
+    const buttons = this.ui.overlay.querySelectorAll("button");
+    setTimeout(() => {
+      buttons.forEach((b) => (b.disabled = false));
+      buttons[0].focus(); // Enter también sirve
+    }, BUTTONS_DELAY);
   }
 
   private onLockChange(locked: boolean): void {
+    if (!locked) this.weapons.releaseTrigger();
     if (locked) {
       // El HUD se muestra antes de arrancar: el cartel de la oleada 1 se anima dentro de él.
       this.ui.hud.classList.remove("hidden");
@@ -135,16 +179,7 @@ export class Game {
     } else if (this.state === "playing") {
       this.state = "paused";
       this.audio.suspend();
-      this.showOverlay(
-        "pause",
-        `<h1 class="sign">Pausa</h1>` +
-          `<div class="menu">` +
-          `<button data-action="play">Seguir</button>` +
-          `<button data-action="options">Opciones</button>` +
-          `<button data-action="menu">Menú</button>` +
-          `</div>` +
-          `<p class="hint">Click para seguir</p>`,
-      );
+      this.showOverlay("pause", pauseScreen());
     }
   }
 
@@ -156,46 +191,27 @@ export class Game {
     const seconds = Math.floor(this.survived);
     this.showOverlay(
       won ? "victory" : "gameOver",
-      `<h1 class="sign">${won ? "Sobreviviste" : "Te bailaron"}</h1>` +
-        `<dl class="stats panel">` +
-        `<dt>Oleada</dt><dd>${this.waves.wave}</dd>` +
-        `<dt>Tiempo</dt><dd>${seconds} s</dd>` +
-        `<dt>Ratas</dt><dd>${this.kills}</dd>` +
-        `<dt>Queso</dt><dd>${this.money}</dd>` +
-        `</dl>` +
-        `<div class="menu">` +
-        `<button data-action="play" disabled>${won ? "Jugar de nuevo" : "Reintentar"}</button>` +
-        `<button data-action="menu" disabled>Menú</button>` +
-        `</div>`,
+      endScreen(won, { wave: this.waves.wave, seconds, kills: this.kills, money: this.money }),
     );
-    const buttons = this.ui.overlay.querySelectorAll("button");
-    setTimeout(() => {
-      buttons.forEach((b) => (b.disabled = false));
-      buttons[0].focus(); // Enter también sirve
-    }, END_BUTTONS_DELAY);
+    this.enableButtonsSoon();
   }
 
   private showMenu(): void {
     this.state = "menu";
-    this.showOverlay(
-      "menu",
-      `<h1 class="sign">ratDance</h1>` +
-        `<div class="menu">` +
-        `<button data-action="play">Jugar</button>` +
-        `<button data-action="options">Opciones</button>` +
-        `</div>` +
-        `<p class="controls">Mouse: apuntar · Click: disparar · Esc: pausa</p>`,
-    );
+    this.showOverlay("menu", menuScreen());
     this.ui.overlay.querySelector("button")?.focus();
   }
 
   /** Clicks en el overlay: botones de menú, pausa y fin de partida. */
   private onOverlayClick(e: MouseEvent): void {
-    const action = (e.target as HTMLElement).closest("button")?.dataset.action;
+    const button = (e.target as HTMLElement).closest("button");
+    const action = button?.dataset.action;
     if (this.ui.overlay.classList.contains("options-open")) return; // se cierra con "Volver"
     // En pausa, un click en cualquier otro lado también sigue la partida.
     if (action === "play" || (!action && this.state === "paused")) {
       this.player.lock(); // al capturarse el mouse, onLockChange arranca la partida
+    } else if (action === "perk") {
+      this.choosePerk(button!.dataset.perk as PerkId);
     } else if (action === "options") {
       this.showOptions(true);
     } else if (action === "menu") {
@@ -211,10 +227,12 @@ export class Game {
     if (open) this.ui.settings.querySelector("input")?.focus();
   }
 
-  /** Deja la partida en cero: sin ratas, sin proyectiles, vida llena. */
+  /** Deja la partida en cero: sin ratas, sin proyectiles, sin perks, vida llena. */
   private clearRun(): void {
     this.audio.unmask();
-    this.health = this.character.maxHealth;
+    this.perks.clear();
+    this.weapons.weapon = WEAPONS.placeholder;
+    this.health = this.maxHealth;
     this.survived = 0;
     this.kills = 0;
     this.money = 0;
@@ -229,7 +247,7 @@ export class Game {
     this.waves.start();
   }
 
-  private showOverlay(kind: "menu" | "pause" | "gameOver" | "victory", html: string): void {
+  private showOverlay(kind: "menu" | "pause" | "perks" | "gameOver" | "victory", html: string): void {
     this.ui.overlay.dataset.kind = kind; // el CSS cambia el estilo según el tipo
     this.ui.overlay.innerHTML = html;
     this.ui.overlay.classList.remove("hidden");

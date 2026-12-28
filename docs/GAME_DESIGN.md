@@ -26,7 +26,8 @@ Nivel por defecto (ajustable): **10 oleadas, boss en la 5 y en la 10**. Partidas
 
 ### Jugador
 - Posición **totalmente fija**. Sin sprint, salto, agacharse ni WASD.
-- Controles: mouse para mirar 360° (pointer lock, se activa con click), click para disparar.
+- Controles: mouse para mirar 360° (pointer lock, se activa con click), click para disparar
+  (mantener apretado dispara en automático, según la cadencia del arma).
 - Tiene vida; las ratas lo dañan al llegar.
 
 ### Personajes
@@ -46,6 +47,10 @@ Nivel por defecto (ajustable): **10 oleadas, boss en la 5 y en la 10**. Partidas
 
 ### Perks
 - Se eligen durante la partida y se mejoran de forma incremental.
+- Al limpiar cada oleada (menos la última) se elige 1 de 3 al azar; cada perk tiene 3 niveles.
+- Implementados: Cheddar Caliente, Golpe de Hi-Hat, Especias de Frasco, Vaso Descartable Extra,
+  Salva de Boliche y Bajón de Medianoche (cura directo, sin migaja). Todos salen con la misma
+  probabilidad: todavía no hay rareza.
 - Se pierden al morir.
 
 ### Meta-progresión

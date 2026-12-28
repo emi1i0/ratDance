@@ -8,11 +8,13 @@ import type { WeaponDef } from "../data/weapons";
 import type { PlayerView } from "./PlayerView";
 import { hitHeight, hitRadius, type Rat, type RatSystem } from "./RatSystem";
 
+const FAN_ANGLE = 0.06; // radianes entre proyectiles vecinos del abanico
 const MUZZLE_OFFSET = 0.5; // distancia delante de la cámara donde nace el proyectil
 
 interface Projectile {
   mesh: Mesh;
   velocity: Vector3;
+  damage: number;
   age: number;
 }
 
@@ -20,12 +22,16 @@ interface Projectile {
 export class WeaponSystem {
   private projectiles: Projectile[] = [];
   private material: StandardMaterial;
+  private triggerHeld = false;
+  private shotQueued = false; // un click corto dispara aunque se suelte antes de que toque
+  private cooldown = 0; // segundos hasta poder disparar de nuevo
 
   constructor(
     private scene: Scene,
     private player: PlayerView,
     private rats: RatSystem,
-    private weapon: WeaponDef,
+    /** Stats actuales; `Game` los reemplaza cuando cambian los perks. */
+    public weapon: WeaponDef,
     canvas: HTMLCanvasElement,
     private onShoot: () => void,
     private onHit: (point: Vector3, killed: boolean) => void,
@@ -36,11 +42,22 @@ export class WeaponSystem {
 
     // El primer click solo captura el mouse; se dispara recién con el mouse capturado.
     canvas.addEventListener("mousedown", (e) => {
-      if (e.button === 0 && this.player.isLocked) this.fire();
+      if (e.button !== 0 || !this.player.isLocked) return;
+      this.triggerHeld = true;
+      this.shotQueued = true;
+    });
+    window.addEventListener("mouseup", (e) => {
+      if (e.button === 0) this.triggerHeld = false;
     });
   }
 
   update(dt: number): void {
+    this.cooldown -= dt;
+    if (this.cooldown <= 0) {
+      if (this.triggerHeld || this.shotQueued) this.fire();
+      else this.cooldown = 0;
+    }
+
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
       const from = p.mesh.position.clone();
@@ -54,27 +71,47 @@ export class WeaponSystem {
         if (h && (!hit || h.t < hit.t)) hit = { rat, ...h };
       }
       if (hit) {
-        const killed = this.rats.damage(hit.rat, this.weapon.damage);
+        const killed = this.rats.damage(hit.rat, p.damage);
         this.onHit(hit.point, killed);
       }
       if (hit || p.age > this.weapon.projectileLifetime || p.mesh.position.y < 0) this.remove(i);
     }
   }
 
+  /** Suelta el gatillo. Al perder el mouse capturado puede no llegar el `mouseup`. */
+  releaseTrigger(): void {
+    this.triggerHeld = false;
+    this.shotQueued = false;
+  }
+
   clear(): void {
+    this.releaseTrigger();
+    this.cooldown = 0;
     for (const p of this.projectiles) p.mesh.dispose();
     this.projectiles.length = 0;
   }
 
   private fire(): void {
+    this.shotQueued = false;
+    this.cooldown += 1 / this.weapon.fireRate; // += conserva el sobrante del frame: la cadencia queda exacta
+    this.onShoot();
     const camera = this.player.camera;
     // getDirection: convierte un eje local a mundo. En Babylon "adelante" es +Z (mano izquierda).
     const forward = camera.getDirection(Vector3.Forward());
-    this.onShoot();
-    const mesh = CreateSphere("projectile", { diameter: this.weapon.projectileDiameter, segments: 4 }, this.scene);
+    const right = camera.getDirection(Vector3.Right());
+    for (let i = 0; i < this.weapon.projectiles; i++) {
+      // El primero va siempre a la mira; los demás se abren alternando lados: 0, +1, -1, +2...
+      const angle = Math.ceil(i / 2) * (i % 2 === 1 ? 1 : -1) * FAN_ANGLE;
+      this.launch(forward.scale(Math.cos(angle)).addInPlace(right.scale(Math.sin(angle))));
+    }
+  }
+
+  private launch(direction: Vector3): void {
+    const { damage, projectileSpeed, projectileDiameter } = this.weapon;
+    const mesh = CreateSphere("projectile", { diameter: projectileDiameter, segments: 4 }, this.scene);
     mesh.material = this.material;
-    mesh.position = camera.position.add(forward.scale(MUZZLE_OFFSET));
-    this.projectiles.push({ mesh, velocity: forward.scale(this.weapon.projectileSpeed), age: 0 });
+    mesh.position = this.player.camera.position.add(direction.scale(MUZZLE_OFFSET));
+    this.projectiles.push({ mesh, velocity: direction.scale(projectileSpeed), damage, age: 0 });
   }
 
   private remove(index: number): void {

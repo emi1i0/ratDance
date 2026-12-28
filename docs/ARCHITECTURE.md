@@ -20,6 +20,7 @@ src/
     PerkSystem.ts    # perks activos de la partida y sus modificadores
     AudioSystem.ts   # música (intro + loop) + efectos sintetizados
     HitEffects.ts    # chispas en el mundo + hitmarker al impactar
+  shuffle.ts         # mezcla al azar (oleadas y perks)
   ui/
     hud.ts           # overlay HTML/CSS: vida, oleada, queso
     screens.ts       # menú, elección de perk, game over, tienda (HTML)
@@ -73,14 +74,19 @@ Boot ──► Menu ──► Playing ◄──► Paused
 Implementación: un `state` string en `Game` + un `switch` en `update` y en las transiciones.
 Sin clases por estado hasta que haga falta.
 
-**Estado actual (hito 7):** existen `menu` (pantalla inicial: "Jugar" y "Opciones"; sin HUD),
+**Estado actual (hito 8):** existen `menu` (pantalla inicial: "Jugar" y "Opciones"; sin HUD),
 `paused` ("Seguir", "Opciones" y "Menú"; Opciones es un panel que tapa el menú y vuelve con
 "Volver"), `playing` y `gameOver` (cubre derrota y victoria; botones "Reintentar" y "Menú").
 "Menú" solo limpia la escena (`clearRun`); la partida arranca (`startRun`, oleada 1 con su
 cartel) al capturar el mouse desde `menu` o `gameOver`. Ratas, oleadas, arma y personaje ya salen
 de `src/data/` (valores placeholder).
 
+`perkChoice` se activa al limpiar una oleada: suelta el mouse y congela la simulación. Al elegir,
+arranca la oleada siguiente cuando se recaptura el mouse (si el navegador lo rechaza, queda en
+pausa). `PerkSystem` calcula los stats del arma a partir de los datos base y `Game` se los pasa a
+`WeaponSystem`. El HTML de las pantallas está en `ui/screens.ts`.
+
 Todavía no hay bus de eventos: los sistemas avisan por callbacks del constructor y `Game` los
 conecta. `WeaponSystem` avisa disparos e impactos (efectos y audio), `RatSystem` avisa cada muerte
-y `WaveSystem` avisa el inicio de oleada y el final. El daño al jugador lo devuelve
+y `WaveSystem` avisa el inicio de oleada, la oleada limpia y el final. El daño al jugador lo devuelve
 `RatSystem.update()`. La vida, el queso y las kills de la partida los lleva `Game`.

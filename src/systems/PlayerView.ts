@@ -28,9 +28,9 @@ export class PlayerView {
   }
 
   /** Captura el mouse. Tiene que llamarse desde un click (el navegador lo exige); lo usan los botones del overlay. */
-  lock(): void {
+  lock(onFail: () => void = () => {}): void {
     // El navegador rechaza el pedido si se hace justo después de salir con Esc (~1 s de espera).
-    if (!this.isLocked) Promise.resolve(this.canvas.requestPointerLock()).catch(() => {});
+    if (!this.isLocked) Promise.resolve(this.canvas.requestPointerLock()).catch(onFail);
   }
 
   private look(e: MouseEvent): void {

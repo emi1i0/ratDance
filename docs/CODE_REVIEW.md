@@ -9,7 +9,8 @@ que acá solo se marcan problemas reales o que van a doler en los hitos 8 (perks
 
 ## Estado (2026-12-27)
 Resuelto: puntos 1, 2 y 4, contenido del arma y del jugador en `src/data/`, encapsulamiento y docs.
-Pendiente: punto 3 (UI repartida), para cuando se cree `ui/screens.ts` en el hito 8.
+Punto 3 resuelto a medias: las pantallas están en `ui/screens.ts`; siguen pendientes el flash de
+daño, el hitmarker y el truco de reinicio de animación duplicado.
 Lo que sigue describe el código de aquel commit; los números de línea ya no coinciden.
 
 ## Problemas de diseño
