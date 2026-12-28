@@ -70,10 +70,14 @@ export class Game {
       this.player.sensitivity = s.sensitivity;
       this.audio.setVolume(s.volume);
     });
-    this.rats = new RatSystem(scene, (type) => this.onRatKilled(type));
+    this.rats = new RatSystem(
+      scene,
+      (type) => this.onRatKilled(type),
+      (cue) => this.audio.bossCue(cue),
+    );
     this.waves = new WaveSystem(
       this.rats,
-      (wave, hasBoss) => this.hud.showWaveBanner(wave, hasBoss),
+      (wave, bossNotice) => this.hud.showWaveBanner(wave, bossNotice),
       () => (this.waves.wave % PERK_EVERY === 0 ? this.offerPerks() : this.waves.next()),
       () => this.endGame(true),
     );

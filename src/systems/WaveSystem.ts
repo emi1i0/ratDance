@@ -15,7 +15,7 @@ export class WaveSystem {
 
   constructor(
     private rats: RatSystem,
-    private onWaveStart: (wave: number, hasBoss: boolean) => void,
+    private onWaveStart: (wave: number, bossNotice?: string) => void,
     /** Oleada limpia (salvo la última): no sigue hasta que se llame a `next`. */
     private onWaveCleared: () => void,
     private onAllCleared: () => void,
@@ -63,6 +63,6 @@ export class WaveSystem {
     shuffle(this.queue);
     this.spawnTimer = 0;
     this.clearTimer = CLEAR_DELAY;
-    this.onWaveStart(wave, this.queue.some((id) => RAT_TYPES[id].boss));
+    this.onWaveStart(wave, this.queue.map((id) => RAT_TYPES[id].boss).find(Boolean));
   }
 }

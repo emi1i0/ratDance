@@ -65,8 +65,8 @@ export class Hud {
     this.root.classList.add("hurt");
   }
 
-  showWaveBanner(wave: number, hasBoss: boolean): void {
-    this.banner.innerHTML = `Oleada ${wave}` + (hasBoss ? `<small>Viene la jefa</small>` : "");
+  showWaveBanner(wave: number, bossNotice?: string): void {
+    this.banner.innerHTML = `Oleada ${wave}` + (bossNotice ? `<small>${bossNotice}</small>` : "");
     // Reiniciar la animación CSS: sacar la clase, forzar reflow y volver a ponerla.
     this.banner.classList.remove("show");
     void this.banner.offsetWidth;

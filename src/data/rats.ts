@@ -11,11 +11,14 @@ export interface RatType {
   speed: number; // unidades por segundo
   damagePerSecond: number;
   reward: number; // queso al morir
-  boss?: boolean;
+  boss?: string; // solo jefas: aviso en el cartel de la oleada. Salen por las ratoneras grandes
   leaps?: boolean; // salta desde un estante en vez de salir de una ratonera
+  // Cada `every` segundos se frena y tira `count` ratas que caen a `landDistance` del jugador.
+  throws?: { type: RatTypeId; count: number; every: number; landDistance: number };
+  twins?: boolean; // salen dos juntas, de paredes opuestas; si muere una, la otra se enfurece
 }
 
-export type RatTypeId = "common" | "runner" | "chonk" | "boss";
+export type RatTypeId = "common" | "runner" | "chonk" | "thrower" | "twins";
 
 export const RAT_TYPES: Record<RatTypeId, RatType> = {
   common: { name: "Común", tint: [1, 1, 1], size: 2, health: 8, speed: 3, damagePerSecond: 10, reward: 1 },
@@ -30,14 +33,26 @@ export const RAT_TYPES: Record<RatTypeId, RatType> = {
     leaps: true,
   },
   chonk: { name: "Gordita", tint: [0.6, 1, 0.45], size: 2.8, health: 34, speed: 1.8, damagePerSecond: 20, reward: 4 },
-  boss: {
-    name: "Jefa",
+  thrower: {
+    name: "Lanzadora",
     tint: [1, 0.35, 0.3],
     size: 6,
     health: 300,
     speed: 1.2,
     damagePerSecond: 40,
     reward: 50,
-    boss: true,
+    boss: "Viene la lanzadora",
+    throws: { type: "runner", count: 2, every: 4, landDistance: 8 },
+  },
+  twins: {
+    name: "Gemela",
+    tint: [0.7, 0.5, 1],
+    size: 5,
+    health: 260,
+    speed: 1.2,
+    damagePerSecond: 35,
+    reward: 50,
+    boss: "Vienen las gemelas",
+    twins: true,
   },
 };

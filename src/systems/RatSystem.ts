@@ -4,8 +4,9 @@ import { Color4 } from "@babylonjs/core/Maths/math.color";
 import { SpriteManager } from "@babylonjs/core/Sprites/spriteManager";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Sprite } from "@babylonjs/core/Sprites/sprite";
-import type { RatType } from "../data/rats";
+import { RAT_TYPES, type RatType } from "../data/rats";
 import { HOLES, ROOM_HALF, SHELF_DEPTH, SHELF_HEIGHTS, SHELF_THICKNESS } from "../data/room";
+import type { BossCue } from "./AudioSystem";
 // Importar el asset hace que Vite le agregue un hash a la URL en el build (evita caché vieja).
 import ratSheetUrl from "../assets/rat_dance.png";
 
@@ -23,6 +24,14 @@ const PERCH_TIME = 0.8; // segundos asomada
 const LEAP_TIME = 0.8; // segundos en el aire
 const LEAP_DISTANCE = 5; // cuánto avanza al saltar
 const LEAP_HOP = 1.5; // altura extra del arco
+// Tiro de la lanzadora.
+const WINDUP_TIME = 0.9; // segundos frenada y titilando antes de tirar (aviso)
+const THROW_TIME = 1.2; // segundos de vuelo de la rata tirada
+const THROW_HOP = 4; // altura extra del arco
+const THROW_SPREAD = 0.45; // radianes entre las ratas de un mismo tiro
+// Enfurecida: más rápida y al rojo.
+const ENRAGED_SPEED = 2.2; // multiplica la velocidad
+const ENRAGED_TINT: RatType["tint"] = [1.3, 0.25, 0.2];
 const PERCH_SPREAD = 16; // hasta dónde se aleja del centro del estante
 const MAX_RATS = 200;
 const HIT_FLASH_TIME = 0.08; // segundos que la rata queda blanca al recibir un impacto
@@ -36,7 +45,18 @@ export interface Rat {
   flash: number; // segundos de destello restantes
   emerging: number; // segundos que le quedan saliendo de la ratonera (de negro a su color)
   goal: Vector3; // punto junto al jugador donde se frena
-  leap?: { time: number; from: Vector3; to: Vector3 }; // solo mientras está en el estante o en el aire
+  leap?: Leap; // solo mientras está asomada al estante o en el aire
+  throwTimer: number; // segundos hasta el próximo tiro (solo si el tipo tira ratas)
+  sibling?: Rat; // la otra gemela, mientras viva
+  enraged: boolean;
+}
+
+interface Leap {
+  time: number; // arranca negativo si primero se queda asomada
+  duration: number;
+  hop: number;
+  from: Vector3;
+  to: Vector3;
 }
 
 // El sprite se posiciona por su centro: esto es lo que hay de ahí a los pies.
@@ -55,8 +75,12 @@ export class RatSystem {
   private manager: SpriteManager;
   private lastHole = -1;
 
-  /** `onKill` se llama en toda muerte, sin importar qué la causó. */
-  constructor(scene: Scene, private onKill: (type: RatType) => void) {
+  /** `onKill` se llama en toda muerte, sin importar qué la causó; `onBossCue`, cuando una jefa avisa algo. */
+  constructor(
+    scene: Scene,
+    private onKill: (type: RatType) => void,
+    private onBossCue: (cue: BossCue) => void,
+  ) {
     // SpriteManager: dibuja muchos sprites de un mismo spritesheet en un solo draw call.
     this.manager = new SpriteManager("rats", ratSheetUrl, MAX_RATS, CELL_SIZE, scene, 0.01, Texture.NEAREST_SAMPLINGMODE);
   }
@@ -72,20 +96,20 @@ export class RatSystem {
     for (const rat of this.alive) {
       if (rat.flash > 0) {
         rat.flash -= dt;
-        if (rat.flash <= 0) rat.sprite.color = tintColor(rat.type);
-      } else if (rat.emerging > 0) {
+      } else {
         rat.emerging = Math.max(0, rat.emerging - dt);
-        rat.sprite.color = tintColor(rat.type, 1 - rat.emerging / EMERGE_TIME);
+        rat.sprite.color = currentColor(rat);
       }
 
       if (rat.leap) {
         updateLeap(rat, dt);
         continue;
       }
+      if (rat.type.throws && this.updateThrow(rat, dt)) continue; // frenada, preparando el tiro
 
       const toGoal = rat.goal.subtract(rat.sprite.position);
       const distance = toGoal.length();
-      const step = rat.type.speed * dt;
+      const step = rat.type.speed * (rat.enraged ? ENRAGED_SPEED : 1) * dt;
       if (distance > step) {
         rat.sprite.position.addInPlace(toGoal.scaleInPlace(step / distance));
       } else {
@@ -96,33 +120,90 @@ export class RatSystem {
     return damage;
   }
 
-  /** Crea una rata en una ratonera o, si es de las que saltan, asomada a un estante. */
+  /** Hace entrar una rata: por una ratonera, asomada a un estante o, si son gemelas, dos a la vez. */
   spawn(type: RatType): void {
-    if (this.alive.length >= MAX_RATS) return;
+    if (type.twins) {
+      const wall = Math.floor(Math.random() * 4);
+      const [a, b] = [wall, wall + 2].map((w) => this.create(type, wallPoint(w, 0, ROOM_HALF - WALL_GAP)));
+      if (a && b) {
+        a.sibling = b;
+        b.sibling = a;
+      }
+      return;
+    }
+    if (!type.leaps) {
+      this.create(type, this.pickHole(type));
+      return;
+    }
+    const start = this.pickPerch();
+    const rat = this.create(type, start);
+    if (!rat) return;
+    const forward = new Vector3(rat.goal.x - start.x, 0, rat.goal.z - start.z).normalize();
+    this.leap(rat, start.add(forward.scale(LEAP_DISTANCE)), { time: -PERCH_TIME, duration: LEAP_TIME, hop: LEAP_HOP });
+  }
+
+  /** Crea la rata con los pies en `feet`; null si ya hay demasiadas. */
+  private create(type: RatType, feet: Vector3): Rat | null {
+    if (this.alive.length >= MAX_RATS) return null;
     const sprite = new Sprite("rat", this.manager);
     sprite.size = type.size;
-    sprite.color = tintColor(type, 0);
     // playAnimation(desde, hasta, loop, ms por frame): recorre las celdas del spritesheet.
     // Arrancar en un frame al azar evita que todas bailen sincronizadas.
     sprite.playAnimation(0, FRAME_COUNT - 1, true, FRAME_MS);
     sprite.cellIndex = Math.floor(Math.random() * FRAME_COUNT);
 
     const y = feetOffset(type);
-    const start = type.leaps ? this.pickPerch() : this.pickHole(type);
-    start.y += y;
-    sprite.position = start;
+    sprite.position = new Vector3(feet.x, feet.y + y, feet.z);
     // Cada una frena en su propio punto alrededor del jugador: si no, se apilarían en 12 líneas.
-    const angle = Math.atan2(start.x, start.z) + (Math.random() * 2 - 1) * GOAL_SPREAD;
+    const angle = Math.atan2(feet.x, feet.z) + (Math.random() * 2 - 1) * GOAL_SPREAD;
     const reach = reachDistance(type);
     const goal = new Vector3(Math.sin(angle) * reach, y, Math.cos(angle) * reach);
-    const rat: Rat = { sprite, type, health: type.health, flash: 0, emerging: EMERGE_TIME, goal };
-    if (type.leaps) {
-      const forward = new Vector3(goal.x - start.x, 0, goal.z - start.z).normalize();
-      const to = start.add(forward.scale(LEAP_DISTANCE));
-      to.y = y;
-      rat.leap = { time: 0, from: start.clone(), to };
-    }
+    const rat: Rat = {
+      sprite,
+      type,
+      health: type.health,
+      flash: 0,
+      emerging: EMERGE_TIME,
+      goal,
+      throwTimer: type.throws?.every ?? 0,
+      enraged: false,
+    };
+    sprite.color = currentColor(rat);
     this.alive.push(rat);
+    return rat;
+  }
+
+  /** Manda la rata en arco desde donde está hasta `landing` (en el piso). */
+  private leap(rat: Rat, landing: Vector3, arc: Pick<Leap, "time" | "duration" | "hop">): void {
+    const to = new Vector3(landing.x, feetOffset(rat.type), landing.z);
+    rat.leap = { ...arc, from: rat.sprite.position.clone(), to };
+  }
+
+  /** Cuenta hasta el próximo tiro y lo hace. Devuelve true mientras está frenada preparándolo. */
+  private updateThrow(rat: Rat, dt: number): boolean {
+    const { type, count, every, landDistance } = rat.type.throws!;
+    const pos = rat.sprite.position;
+    // Ya está más cerca que donde caen: deja de tirar y va directo al jugador.
+    if (rat.throwTimer > WINDUP_TIME && Math.hypot(pos.x, pos.z) <= landDistance) return false;
+
+    const wasWalking = rat.throwTimer > WINDUP_TIME;
+    rat.throwTimer -= dt;
+    if (rat.throwTimer > WINDUP_TIME) return false;
+    if (wasWalking) this.onBossCue("windup");
+    if (rat.throwTimer > 0) return true;
+
+    rat.throwTimer = every + WINDUP_TIME;
+    const angle = Math.atan2(pos.x, pos.z);
+    for (let i = 0; i < count; i++) {
+      const a = angle + (i - (count - 1) / 2) * THROW_SPREAD * 2;
+      const landing = new Vector3(Math.sin(a) * landDistance, 0, Math.cos(a) * landDistance);
+      const thrown = this.create(RAT_TYPES[type], landing); // con su destino final calculado desde donde cae
+      if (!thrown) return true;
+      thrown.emerging = 0;
+      thrown.sprite.position.copyFrom(pos); // sale de la jefa
+      this.leap(thrown, landing, { time: 0, duration: THROW_TIME, hop: THROW_HOP });
+    }
+    return true;
   }
 
   /** Una ratonera al azar, nunca dos veces seguidas la misma. Devuelve el punto en el piso. */
@@ -163,6 +244,11 @@ export class RatSystem {
   private kill(rat: Rat): void {
     rat.sprite.dispose();
     this.alive.splice(this.alive.indexOf(rat), 1);
+    if (rat.sibling) {
+      rat.sibling.enraged = true;
+      rat.sibling.sibling = undefined;
+      this.onBossCue("enrage");
+    }
     this.onKill(rat.type);
   }
 }
@@ -179,15 +265,16 @@ function wallPoint(wall: number, offset: number, depth: number): Vector3 {
 function updateLeap(rat: Rat, dt: number): void {
   const leap = rat.leap!;
   leap.time += dt;
-  const t = Math.min(1, Math.max(0, (leap.time - PERCH_TIME) / LEAP_TIME));
+  const t = Math.min(1, Math.max(0, leap.time / leap.duration));
   Vector3.LerpToRef(leap.from, leap.to, t, rat.sprite.position);
-  rat.sprite.position.y = leap.from.y + (leap.to.y - leap.from.y) * t * t + LEAP_HOP * 4 * t * (1 - t);
+  rat.sprite.position.y = leap.from.y + (leap.to.y - leap.from.y) * t * t + leap.hop * 4 * t * (1 - t);
   if (t === 1) rat.leap = undefined;
 }
 
-/** Color del sprite según el tipo; `light` de 0 (negro) a 1 (normal). */
-function tintColor(type: RatType, light = 1): Color4 {
-  const [r, g, b] = type.tint;
-  const k = BRIGHTNESS * light;
-  return new Color4(r * k, g * k, b * k, 1);
+/** Color del sprite: el tinte del tipo, más oscuro al salir de la ratonera y titilando al preparar un tiro. */
+function currentColor(rat: Rat): Color4 {
+  const [r, g, b] = rat.enraged ? ENRAGED_TINT : rat.type.tint;
+  let light = BRIGHTNESS * (1 - rat.emerging / EMERGE_TIME);
+  if (rat.type.throws && rat.throwTimer < WINDUP_TIME) light *= 1.4 + 0.6 * Math.sin(rat.throwTimer * 20);
+  return new Color4(r * light, g * light, b * light, 1);
 }

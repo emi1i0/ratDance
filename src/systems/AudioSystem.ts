@@ -30,6 +30,8 @@ export interface InstrumentCue extends SampleCue {
   pitch: number; // Hz
 }
 
+export type BossCue = "windup" | "enrage";
+
 export class AudioSystem {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
@@ -196,6 +198,19 @@ export class AudioSystem {
     lfo.start(t);
     lfo.stop(t + 0.24);
     this.play(osc, envelope(ctx, t, 0.3, 0.01, 0.22), t, 0.24);
+  }
+
+  /** Voz de jefa: "windup" sube (está por tirar) y "enrage" es un rugido que cae. */
+  bossCue(cue: BossCue): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const [from, to, duration] = cue === "windup" ? [140, 420, 0.7] : [520, 70, 1.1];
+    const osc = ctx.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(from, t);
+    osc.frequency.exponentialRampToValueAtTime(to, t + duration);
+    this.play(osc, envelope(ctx, t, 0.3, 0.05, duration), t, duration + 0.05);
   }
 
   private bus(level: number): GainNode {

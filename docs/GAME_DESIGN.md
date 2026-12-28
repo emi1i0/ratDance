@@ -46,7 +46,10 @@ Nivel por defecto (ajustable): **10 oleadas, boss en la 5 y en la 10**. Partidas
 - Las corredoras no usan ratoneras: se asoman a un estante y saltan. Se les puede pegar en el aire.
 - Varios tipos con atributos distintos (vida, velocidad, daño, recompensa — por definir).
 - **Todas usan el mismo sprite animado**; se diferencian por color (tinte) y tamaño.
-- **Bosses**: ratas especiales (más grandes, más vida); comportamiento por definir.
+- **Lanzadora** (oleada 5): cada unos 5 s se frena, titila casi un segundo y tira 2 corredoras que caen
+  a 8 unidades del jugador. Se les puede pegar en el aire. De cerca deja de tirar y ataca.
+- **Gemelas** (oleada 10): salen a la vez de paredes opuestas. Al morir una, la otra se pone roja y
+  camina 2,2 veces más rápido: conviene bajarlas parejo.
 
 ### Perks
 - Se eligen durante la partida y se mejoran de forma incremental.
@@ -78,6 +81,5 @@ Nivel por defecto (ajustable): **10 oleadas, boss en la 5 y en la 10**. Partidas
 
 ## Pendiente de definir
 - Lista de armas, personajes, tipos de rata y perks con sus números
-- Comportamiento de los bosses
 - Sistema de puntaje (sin referencia todavía)
 - Asset final del sprite y la música (verificar que se puedan usar si se publica)
