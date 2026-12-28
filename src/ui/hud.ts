@@ -41,10 +41,11 @@ export class Hud {
   update({ health, maxHealth, wave, totalWaves, money }: HudData): void {
     const hp = Math.max(0, Math.ceil(health));
     if (hp !== this.last.health || maxHealth !== this.last.maxHealth) {
-      const width = `${(hp / maxHealth) * 100}%`;
+      const width = `${Math.min(1, hp / maxHealth) * 100}%`;
       this.healthFill.style.width = width;
       this.healthGhost.style.width = width; // el CSS le da retraso: queda el rastro rosa
       this.healthText.textContent = String(hp);
+      this.health.classList.toggle("over", hp > maxHealth); // reserva de Bajón de Medianoche
       this.health.classList.toggle("low", hp / maxHealth <= LOW_HEALTH_RATIO);
       this.last.health = hp;
       this.last.maxHealth = maxHealth;

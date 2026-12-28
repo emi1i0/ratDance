@@ -33,7 +33,7 @@ export class Run {
     this.kills++;
     this.money += type.reward;
     if (Math.random() < this.perks.total("healChance")) {
-      this.health = Math.min(this.maxHealth, this.health + this.perks.total("healAmount"));
+      this.health = Math.min(this.maxHealth + this.perks.total("overheal"), this.health + this.perks.total("healAmount"));
     }
   }
 

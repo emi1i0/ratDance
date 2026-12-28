@@ -1,7 +1,7 @@
 // Tipos de rata. Todas usan el mismo sprite; cambian tinte, tamaño y stats.
 // Valores placeholder hasta que se definan los tipos reales.
-// La vida no es múltiplo justo del daño base (10) a propósito: las de 8 siguen muriendo de un
-// impacto con la penalidad de Salva de Boliche, y la de 34 pasa de 4 a 3 impactos con +15% de daño.
+// La vida no es múltiplo justo del daño base (10) a propósito: la de 34 pasa de 4 a 3
+// impactos con +15% de daño, y las de 8 no mueren con un tiro extra de Salva de Boliche (3 de daño).
 
 export interface RatType {
   name: string;

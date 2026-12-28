@@ -12,6 +12,7 @@ export interface PerkModifiers {
   critChance: number; // probabilidad (0 a 1) de impacto crítico
   healChance: number; // probabilidad (0 a 1) de curarse al matar
   healAmount: number; // puntos que cura
+  overheal: number; // hasta cuánto puede pasar la vida máxima al curarse
 }
 
 export interface PerkLevel {
@@ -51,9 +52,9 @@ export const PERKS: Record<PerkId, PerkDef> = {
     name: "Especias de Frasco",
     flavor: "Pimienta negra molida a match 2.",
     levels: [
-      { text: "+25% de velocidad de proyectil", mods: { projectileSpeed: 0.25 } },
-      { text: "+50% de velocidad de proyectil", mods: { projectileSpeed: 0.5 } },
-      { text: "+75% de velocidad de proyectil", mods: { projectileSpeed: 0.75 } },
+      { text: "+25% de velocidad de proyectil, +10% de daño", mods: { projectileSpeed: 0.25, damage: 0.1 } },
+      { text: "+50% de velocidad de proyectil, +20% de daño", mods: { projectileSpeed: 0.5, damage: 0.2 } },
+      { text: "+75% de velocidad de proyectil, +30% de daño", mods: { projectileSpeed: 0.75, damage: 0.3 } },
     ],
   },
   cup: {
@@ -78,9 +79,9 @@ export const PERKS: Record<PerkId, PerkDef> = {
     name: "Bajón de Medianoche",
     flavor: "Comer del piso es legal si pasaron menos de 5 segundos.",
     levels: [
-      { text: "8% de curar 3 al matar", mods: { healChance: 0.08, healAmount: 3 } },
-      { text: "14% de curar 5 al matar", mods: { healChance: 0.14, healAmount: 5 } },
-      { text: "20% de curar 7 al matar", mods: { healChance: 0.2, healAmount: 7 } },
+      { text: "12% de curar 4 al matar, hasta 25 sobre tu máximo", mods: { healChance: 0.12, healAmount: 4, overheal: 25 } },
+      { text: "18% de curar 6 al matar, hasta 50 sobre tu máximo", mods: { healChance: 0.18, healAmount: 6, overheal: 50 } },
+      { text: "25% de curar 7 al matar, hasta 75 sobre tu máximo", mods: { healChance: 0.25, healAmount: 7, overheal: 75 } },
     ],
   },
   grater: {

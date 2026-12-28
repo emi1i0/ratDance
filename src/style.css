@@ -236,6 +236,9 @@ body {
   color: var(--rat-pink);
   animation: low-pulse 600ms steps(2) infinite;
 }
+/* Reserva por encima de la vida máxima. */
+#hud .health.over .health-text { color: #8dff6a; }
+#hud .health.over .cheese { border-color: #8dff6a; }
 @keyframes low-pulse {
   50% { opacity: 0.35; }
 }
