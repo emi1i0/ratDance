@@ -65,3 +65,9 @@ Cada decisión con su motivo. Si cambia, se actualiza acá.
 ## Calidad
 - **`tsc --noEmit` como chequeo** — sin framework de tests por ahora; si la lógica de oleadas
   o perks se complica, proponer Vitest (requiere aprobación de dependencia).
+
+## Simulador de balance (`npm run sim`)
+Corre cientos de partidas en segundos con los sistemas reales del juego sobre `NullEngine` (el motor de
+Babylon sin gráficos) y un bot que apunta. Las reglas de la partida viven en `src/game/Run.ts`, que usan el
+juego y el simulador, así no se desfasan. Los niveles del bot (novato, medio, bueno) son estimaciones:
+sirve para **comparar** builds entre sí, no para saber qué porcentaje de jugadores reales gana.

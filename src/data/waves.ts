@@ -10,6 +10,7 @@ export interface WaveDef {
 
 // Cada cuántas oleadas se elige un perk. Con 2 salen 4 por partida, y hay uno justo antes de cada jefa.
 export const PERK_EVERY = 2;
+export const PERK_CHOICES = 3; // cartas para elegir
 
 export const WAVES: WaveDef[] = [
   { rats: { common: 6 }, spawnInterval: 1.4 },

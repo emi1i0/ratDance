@@ -1,0 +1,198 @@
+// Una partida completa sin gráficos, con los sistemas reales del juego y un bot que apunta.
+// Lo empaqueta y ejecuta run.mjs.
+import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { Logger } from "@babylonjs/core/Misc/logger";
+import { Scene } from "@babylonjs/core/scene";
+import type { CharacterId } from "../../src/data/characters";
+import type { PerkId } from "../../src/data/perks";
+import { PERK_CHOICES, PERK_EVERY } from "../../src/data/waves";
+import type { WeaponId } from "../../src/data/weapons";
+import { Run } from "../../src/game/Run";
+import { PlayerView } from "../../src/systems/PlayerView";
+import { type Rat, RatSystem } from "../../src/systems/RatSystem";
+import { WaveSystem } from "../../src/systems/WaveSystem";
+import { WeaponSystem } from "../../src/systems/WeaponSystem";
+
+export { CHARACTERS } from "../../src/data/characters";
+export { PERKS } from "../../src/data/perks";
+export { WEAPONS } from "../../src/data/weapons";
+
+Logger.LogLevels = Logger.WarningLogLevel | Logger.ErrorLogLevel; // sin el saludo de cada motor
+
+const DT = 1 / 60;
+const MAX_TIME = 900; // segundos: corta partidas trabadas
+const AIM_REFRESH = 0.25; // cada cuánto cambia el error de puntería
+const WARN_DISTANCE = 12; // desde acá el jugador se entera de lo que tiene atrás (igual que ui/threats.ts)
+
+/** Qué tan bien juega el bot. Son estimaciones, no mediciones de jugadores reales. */
+export interface Skill {
+  turnSpeed: number; // radianes por segundo
+  reaction: number; // segundos hasta moverse hacia un blanco nuevo
+  error: number; // desvío típico de la puntería, en radianes
+}
+
+export const SKILLS: Record<string, Skill> = {
+  novato: { turnSpeed: 3, reaction: 0.45, error: 0.045 },
+  medio: { turnSpeed: 5, reaction: 0.28, error: 0.025 },
+  bueno: { turnSpeed: 8, reaction: 0.18, error: 0.012 },
+  perfecto: { turnSpeed: Infinity, reaction: 0, error: 0 },
+};
+
+export interface SimOptions {
+  weapon: WeaponId;
+  character: CharacterId;
+  /** Perks que busca, en orden: los toma siempre que le toque elegir. Después, cartas al azar. */
+  perks: PerkId[];
+  skill: string;
+  seed: number;
+}
+
+export interface SimResult {
+  won: boolean;
+  wave: number;
+  time: number;
+  damageTaken: number;
+  money: number;
+}
+
+export function simulate(options: SimOptions): SimResult {
+  const originalRandom = Math.random;
+  Math.random = seededRandom(options.seed); // misma semilla = misma partida
+  const engine = new NullEngine();
+  try {
+    return play(options, new Scene(engine));
+  } finally {
+    engine.dispose();
+    Math.random = originalRandom;
+  }
+}
+
+function play({ weapon, character, perks, skill, seed }: SimOptions, scene: Scene): SimResult {
+  const canvas = fakeCanvas();
+  const player = new PlayerView(scene, canvas.element, () => {});
+  const run = new Run(weapon, character);
+  const wanted = [...perks];
+  let won = false;
+  let damageTaken = 0;
+
+  const rats = new RatSystem(scene, (type) => run.ratKilled(type), () => {});
+  const waves: WaveSystem = new WaveSystem(
+    rats,
+    () => {},
+    () => {
+      if (waves.wave % PERK_EVERY === 0) {
+        const id = wanted.shift() ?? run.perks.roll(PERK_CHOICES)[0]?.id;
+        if (id) run.takePerk(id);
+        weapons.weapon = run.weapon;
+      }
+      waves.next();
+    },
+    () => (won = true),
+  );
+  const weapons = new WeaponSystem(scene, player, rats, run.weapon, canvas.element, () => null, () => {}, () => {});
+  const bot = new Bot(player, SKILLS[skill], seededRandom(seed + 1_000_003));
+
+  waves.start();
+  while (!won && run.health > 0 && run.survived < MAX_TIME) {
+    run.survived += DT;
+    if (bot.update(DT, rats.rats)) canvas.press();
+    else weapons.releaseTrigger();
+    waves.update(DT);
+    const damage = rats.update(DT);
+    weapons.update(DT);
+    run.health -= damage;
+    damageTaken += damage;
+  }
+  return { won, wave: waves.wave, time: run.survived, damageTaken, money: run.money };
+}
+
+/** Apunta a la rata que antes va a llegar, de las que ve o le avisan, con reacción y pulso humanos. */
+class Bot {
+  private target: Rat | null = null;
+  private wait = 0;
+  private refresh = 0;
+  private error = { yaw: 0, pitch: 0 };
+
+  constructor(private player: PlayerView, private skill: Skill, private random: () => number) {}
+
+  /** Mueve la mira y devuelve si aprieta el gatillo. */
+  update(dt: number, rats: readonly Rat[]): boolean {
+    const best = this.pick(rats);
+    if (best !== this.target) {
+      this.target = best;
+      this.wait = this.skill.reaction;
+    }
+    if (!best) return false;
+    this.wait -= dt;
+    this.refresh -= dt;
+    if (this.refresh <= 0) {
+      this.refresh = AIM_REFRESH;
+      this.error = { yaw: this.gauss() * this.skill.error, pitch: this.gauss() * this.skill.error };
+    }
+    if (this.wait > 0) return false;
+
+    const { x, y, z } = best.sprite.position;
+    const { camera } = this.player;
+    const distance = Math.hypot(x, z);
+    const yaw = this.player.angleTo(x, z) + this.error.yaw;
+    const pitch = -Math.atan2(y - camera.position.y, distance) + this.error.pitch - camera.rotation.x;
+    const angle = Math.hypot(yaw, pitch);
+    const step = Math.min(1, (this.skill.turnSpeed * dt) / Math.max(angle, 1e-6));
+    camera.rotation.y += yaw * step;
+    camera.rotation.x += pitch * step;
+    // Dispara cuando cree estar apuntando bien: el error de pulso no lo nota.
+    return angle * (1 - step) < Math.max(0.03, (best.type.size * 0.25) / distance);
+  }
+
+  private pick(rats: readonly Rat[]): Rat | null {
+    let best: Rat | null = null;
+    let bestTime = Infinity;
+    for (const rat of rats) {
+      const { x, z } = rat.sprite.position;
+      const distance = Math.hypot(x, z);
+      const seen = Math.abs(this.player.angleTo(x, z)) < this.player.halfViewAngle;
+      if (!seen && distance > WARN_DISTANCE && !rat.type.boss) continue;
+      // Cambiar de blanco cuesta: solo si el otro llega bastante antes.
+      const time = (distance / rat.type.speed) * (rat === this.target ? 0.7 : 1);
+      if (time < bestTime) {
+        best = rat;
+        bestTime = time;
+      }
+    }
+    // Sin nada a la vista, gira hacia lo más cercano (como quien escucha y busca).
+    return best ?? [...rats].sort((a, b) => a.sprite.position.length() - b.sprite.position.length())[0] ?? null;
+  }
+
+  /** Número al azar con distribución normal (Box-Muller). */
+  private gauss(): number {
+    return Math.sqrt(-2 * Math.log(1 - this.random())) * Math.cos(2 * Math.PI * this.random());
+  }
+}
+
+/** Lo mínimo del navegador que usan PlayerView y WeaponSystem. */
+function fakeCanvas(): { element: HTMLCanvasElement; press(): void } {
+  const listeners: ((e: unknown) => void)[] = [];
+  const element = {
+    clientWidth: 1280,
+    clientHeight: 720,
+    addEventListener: (_type: string, listener: (e: unknown) => void) => listeners.push(listener),
+  } as unknown as HTMLCanvasElement;
+  const noop = () => {};
+  Object.assign(globalThis, {
+    document: { addEventListener: noop, removeEventListener: noop, pointerLockElement: element },
+    window: { addEventListener: noop, removeEventListener: noop },
+  });
+  return { element, press: () => listeners.forEach((listener) => listener({ button: 0 })) };
+}
+
+/** Generador con semilla (mulberry32). */
+function seededRandom(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}

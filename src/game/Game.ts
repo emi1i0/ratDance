@@ -1,5 +1,4 @@
 import type { Scene } from "@babylonjs/core/scene";
-import { PerkSystem } from "../systems/PerkSystem";
 import { PlayerView } from "../systems/PlayerView";
 import { RatSystem } from "../systems/RatSystem";
 import { TOTAL_WAVES, WaveSystem } from "../systems/WaveSystem";
@@ -8,12 +7,13 @@ import { WeaponView } from "../systems/WeaponView";
 import { HitEffects } from "../systems/HitEffects";
 import { AudioSystem } from "../systems/AudioSystem";
 import { DAMAGE_SOUND, GAME_OVER_SOUND, MUSIC } from "../data/audio";
-import { CHARACTERS, type CharacterId } from "../data/characters";
+import type { CharacterId } from "../data/characters";
 import type { PerkId } from "../data/perks";
 import type { RatType } from "../data/rats";
-import { PERK_EVERY } from "../data/waves";
-import { WEAPONS, type WeaponDef, type WeaponId } from "../data/weapons";
+import { PERK_CHOICES, PERK_EVERY } from "../data/waves";
+import type { WeaponId } from "../data/weapons";
 import { Progress } from "../save/progress";
+import { Run } from "./Run";
 import { Hud } from "../ui/hud";
 import { Threats } from "../ui/threats";
 import { endScreen, menuScreen, pauseScreen, perkScreen, shopScreen } from "../ui/screens";
@@ -24,7 +24,6 @@ const DAMAGE_FLASH_FADE = 2; // opacidad por segundo
 // Al morir o limpiar la oleada el jugador suele seguir clickeando: los botones esperan un poco
 // para que ese click no elija algo sin querer.
 const BUTTONS_DELAY = 800; // ms
-const PERK_CHOICES = 3;
 
 // "menu" es la pantalla inicial. Sin mouse capturado no corre la simulación ("paused").
 // "perkChoice": cada PERK_EVERY oleadas, simulación congelada y mouse libre para elegir.
@@ -45,10 +44,7 @@ export interface GameUI {
 export class Game {
   private state: State = "menu";
   private progress = new Progress();
-  private health = CHARACTERS[this.progress.character].maxHealth;
-  private survived = 0; // segundos
-  private kills = 0;
-  private money = 0; // queso ganado en esta partida
+  private run = this.newRun();
   private damageFlash = 0;
 
   private player: PlayerView;
@@ -57,7 +53,6 @@ export class Game {
   private weapons: WeaponSystem;
   private weaponView: WeaponView;
   private threats: Threats;
-  private perks = new PerkSystem();
   private effects: HitEffects;
   private audio = new AudioSystem();
   private hud: Hud;
@@ -100,7 +95,7 @@ export class Game {
       scene,
       this.player,
       this.rats,
-      this.baseWeapon,
+      this.run.weapon,
       canvas,
       () => this.weaponView.muzzle(),
       () => {
@@ -121,7 +116,7 @@ export class Game {
     this.ui.damage.style.opacity = String(this.damageFlash);
     if (this.state !== "playing") return;
 
-    this.survived += dt;
+    this.run.survived += dt;
     this.waves.update(dt);
     const damage = this.rats.update(dt);
     this.weapons.update(dt);
@@ -130,53 +125,41 @@ export class Game {
     this.effects.update(dt);
 
     if (damage > 0) {
-      this.health -= damage;
+      this.run.health -= damage;
       this.damageFlash = DAMAGE_FLASH_OPACITY;
       this.hud.hurt();
       this.audio.damage();
-      if (this.health <= 0) this.endGame(false);
+      if (this.run.health <= 0) this.endGame(false);
     }
     this.hud.update({
-      health: this.health,
-      maxHealth: this.maxHealth,
+      health: this.run.health,
+      maxHealth: this.run.maxHealth,
       wave: this.waves.wave,
       totalWaves: TOTAL_WAVES,
-      money: this.money,
+      money: this.run.money,
     });
   }
 
-  private get maxHealth(): number {
-    return CHARACTERS[this.progress.character].maxHealth + this.perks.total("maxHealth");
-  }
-
-  /** Arma elegida con la cadencia del personaje, antes de los perks. */
-  private get baseWeapon(): WeaponDef {
-    const weapon = WEAPONS[this.progress.weapon];
-    return { ...weapon, fireRate: weapon.fireRate * CHARACTERS[this.progress.character].fireRate };
+  private newRun(): Run {
+    return new Run(this.progress.weapon, this.progress.character);
   }
 
   private onRatKilled(type: RatType): void {
-    this.kills++;
-    this.money += type.reward;
+    this.run.ratKilled(type);
     this.audio.squeak(type.size);
-    if (Math.random() < this.perks.total("healChance")) {
-      this.health = Math.min(this.maxHealth, this.health + this.perks.total("healAmount"));
-    }
   }
 
   /** Oleada limpia: congela la partida y muestra las tarjetas. */
   private offerPerks(): void {
     this.state = "perkChoice"; // antes de soltar el mouse, para que onLockChange no lo tome como pausa
     document.exitPointerLock();
-    this.showOverlay("perks", perkScreen(this.perks.roll(PERK_CHOICES)));
+    this.showOverlay("perks", perkScreen(this.run.perks.roll(PERK_CHOICES)));
     this.enableButtonsSoon();
   }
 
   private choosePerk(id: PerkId): void {
-    const previousMax = this.maxHealth;
-    this.perks.take(id);
-    this.health += this.maxHealth - previousMax; // la vida máxima nueva viene llena
-    this.weapons.weapon = this.perks.applyToWeapon(this.baseWeapon);
+    this.run.takePerk(id);
+    this.weapons.weapon = this.run.weapon;
     // Queda en pausa hasta recapturar el mouse; si el navegador lo rechaza, se ve la pantalla de pausa.
     this.state = "paused";
     this.ui.overlay.querySelectorAll("button").forEach((b) => (b.disabled = true));
@@ -215,11 +198,11 @@ export class Game {
     this.state = "gameOver";
     document.exitPointerLock();
     if (!won) this.audio.gameOver(); // música ahogada + "trombón triste" con el sonido de game over
-    this.progress.earn(this.money);
-    const seconds = Math.floor(this.survived);
+    this.progress.earn(this.run.money);
+    const seconds = Math.floor(this.run.survived);
     this.showOverlay(
       won ? "victory" : "gameOver",
-      endScreen(won, { wave: this.waves.wave, seconds, kills: this.kills, money: this.money, total: this.progress.cheese }),
+      endScreen(won, { wave: this.waves.wave, seconds, kills: this.run.kills, money: this.run.money, total: this.progress.cheese }),
     );
     this.enableButtonsSoon();
   }
@@ -258,7 +241,7 @@ export class Game {
       this.showShop();
       this.ui.overlay.querySelector<HTMLElement>(`[data-id="${id}"]`)?.focus(); // se redibujó: recupera el foco
     } else if (action === "menu") {
-      if (this.state === "paused") this.progress.earn(this.money); // abandonar también guarda el queso
+      if (this.state === "paused") this.progress.earn(this.run.money); // abandonar también guarda el queso
       this.clearRun(); // limpia la escena de fondo sin arrancar oleadas
       this.showMenu();
     }
@@ -274,12 +257,8 @@ export class Game {
   /** Deja la partida en cero: sin ratas, sin proyectiles, sin perks, vida llena. */
   private clearRun(): void {
     this.audio.unmask();
-    this.perks.clear();
-    this.weapons.weapon = this.baseWeapon;
-    this.health = this.maxHealth;
-    this.survived = 0;
-    this.kills = 0;
-    this.money = 0;
+    this.run = this.newRun();
+    this.weapons.weapon = this.run.weapon;
     this.rats.clear();
     this.waves.clear();
     this.weapons.clear();

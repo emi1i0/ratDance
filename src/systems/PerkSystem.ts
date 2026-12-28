@@ -25,10 +25,6 @@ export class PerkSystem {
     this.levels.set(id, (this.levels.get(id) ?? 0) + 1);
   }
 
-  clear(): void {
-    this.levels.clear();
-  }
-
   /** Total de un modificador entre todos los perks activos. */
   total(key: keyof PerkModifiers): number {
     let sum = 0;
