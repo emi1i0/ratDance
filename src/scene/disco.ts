@@ -7,8 +7,7 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
-import { ROOM_HALF } from "../data/room";
-import { ROOM_HEIGHT } from "./pantry";
+import { ROOM_HALF, ROOM_HEIGHT } from "../data/room";
 import { noise, pixelTexture } from "./textures";
 
 const BEAT = 0.5587; // segundos por golpe de la música (ver data/audio.ts)

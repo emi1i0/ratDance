@@ -29,6 +29,13 @@ export class PlayerView {
     return Math.atan2(Math.sin(angle), Math.cos(angle)); // lo lleva a [-π, π]
   }
 
+  /** Si un punto entra en la pantalla (sin contar lo que tenga adelante). */
+  sees({ x, y, z }: Vector3): boolean {
+    const elevation = Math.atan2(y - EYE_HEIGHT, Math.hypot(x, z));
+    const vertical = Math.abs(elevation + this.camera.rotation.x); // rotation.x positiva = mirar abajo
+    return Math.abs(this.angleTo(x, z)) < this.halfViewAngle && vertical < this.camera.fov / 2;
+  }
+
   /** Mitad del ángulo que entra a lo ancho de la pantalla (`fov` es el vertical). */
   get halfViewAngle(): number {
     const aspect = this.canvas.clientWidth / this.canvas.clientHeight;

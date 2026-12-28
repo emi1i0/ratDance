@@ -1,7 +1,7 @@
 import type { PlayerView } from "../systems/PlayerView";
 import type { Rat, RatSystem } from "../systems/RatSystem";
 
-const WARN_DISTANCE = 12; // desde acá se avisa de una rata fuera de la vista (las jefas, siempre)
+const WARN_DISTANCE = 12; // desde acá se avisa de una rata fuera de la vista (las jefas y la VIP, siempre)
 const SOUND_DISTANCE = 9; // desde acá suena, una vez por rata
 const SOUND_GAP = 0.25; // segundos mínimos entre avisos sonoros
 const MAX_ARROWS = 6;
@@ -34,9 +34,9 @@ export class Threats {
         const { x, z } = rat.sprite.position;
         return { rat, distance: Math.hypot(x, z), angle: this.player.angleTo(x, z) };
       })
-      .filter(({ rat, distance, angle }) => {
-        const near = distance <= WARN_DISTANCE || rat.type.boss;
-        return near && Math.abs(angle) > this.player.halfViewAngle;
+      .filter(({ rat, distance }) => {
+        const near = distance <= WARN_DISTANCE || rat.type.boss || rat.type.flees;
+        return near && !this.player.sees(rat.sprite.position);
       })
       .sort((a, b) => a.distance - b.distance);
 
@@ -53,9 +53,10 @@ export class Threats {
       arrow.style.setProperty("--angle", `${threat.angle}rad`);
       arrow.style.setProperty("--closeness", closeness.toFixed(2));
       arrow.classList.toggle("boss", !!threat.rat.type.boss);
+      arrow.classList.toggle("vip", !!threat.rat.type.flees);
     });
 
-    const next = hidden.find(({ rat, distance }) => distance <= SOUND_DISTANCE && !this.heard.has(rat));
+    const next = hidden.find(({ rat, distance }) => distance <= SOUND_DISTANCE && !rat.type.flees && !this.heard.has(rat));
     if (next && this.soundTimer <= 0) {
       this.heard.add(next.rat);
       this.soundTimer = SOUND_GAP;

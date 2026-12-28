@@ -1,6 +1,7 @@
 // Medidas de la alacena que comparten el escenario y las ratas. El jugador está en el centro (0,0).
 
 export const ROOM_HALF = 24; // distancia del centro a cada pared
+export const ROOM_HEIGHT = 24;
 
 export const SHELF_DEPTH = 4;
 export const SHELF_HEIGHTS = [8, 15.5];

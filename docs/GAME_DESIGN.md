@@ -48,6 +48,11 @@ Nivel por defecto (ajustable): **10 oleadas, boss en la 5 y en la 10**. Partidas
 - Las corredoras no usan ratoneras: se asoman a un estante y saltan. Se les puede pegar en el aire.
 - Varios tipos con atributos distintos (vida, velocidad, daño, recompensa — por definir).
 - **Todas usan el mismo sprite animado**; se diferencian por color (tinte) y tamaño.
+- **Tímida** (translúcida): solo se mueve y muerde mientras no la mirás.
+- **VIP dorada:** no ataca. Cruza a la vista hasta la ratonera de una pared vecina, con flecha y brillito propios.
+  Si se escapa no da nada; si la matás, 25 de queso.
+- **Conga:** fila de 5 que serpentea. Si muere la primera (la clara), el resto se enfurece. Conviene ir de atrás.
+- **Murciélaga:** llega por el techo cabeza abajo, chilla y se descuelga a 5 unidades del jugador.
 - **Lanzadora** (oleada 5): cada unos 5 s se frena, titila casi un segundo y tira 2 corredoras que caen
   a 8 unidades del jugador. Se les puede pegar en el aire. De cerca deja de tirar y ataca.
 - **Gemelas** (oleada 10): salen a la vez de paredes opuestas. Al morir una, la otra se pone roja y

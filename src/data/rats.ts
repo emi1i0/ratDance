@@ -15,10 +15,14 @@ export interface RatType {
   leaps?: boolean; // salta desde un estante en vez de salir de una ratonera
   // Cada `every` segundos se frena y tira `count` ratas que caen a `landDistance` del jugador.
   throws?: { type: RatTypeId; count: number; every: number; landDistance: number };
+  shy?: boolean; // solo se mueve y muerde mientras no la mirás; se ve translúcida
+  flees?: boolean; // no ataca: cruza hasta otra ratonera y se escapa
+  conga?: number; // sale una fila de tantas; si muere la primera, las demás se enfurecen
+  ceiling?: boolean; // llega caminando por el techo y se descuelga
   twins?: boolean; // salen dos juntas, de paredes opuestas; si muere una, la otra se enfurece
 }
 
-export type RatTypeId = "common" | "runner" | "chonk" | "thrower" | "twins";
+export type RatTypeId = "common" | "runner" | "chonk" | "thrower" | "twins" | "shy" | "vip" | "conga" | "bat";
 
 export const RAT_TYPES: Record<RatTypeId, RatType> = {
   common: { name: "Común", tint: [1, 1, 1], size: 2, health: 8, speed: 3, damagePerSecond: 10, reward: 1 },
@@ -33,6 +37,19 @@ export const RAT_TYPES: Record<RatTypeId, RatType> = {
     leaps: true,
   },
   chonk: { name: "Gordita", tint: [0.6, 1, 0.45], size: 2.8, health: 34, speed: 1.8, damagePerSecond: 20, reward: 4 },
+  shy: {
+    name: "Tímida",
+    tint: [0.8, 1.05, 1.25],
+    size: 1.9,
+    health: 16,
+    speed: 4.5,
+    damagePerSecond: 12,
+    reward: 3,
+    shy: true,
+  },
+  vip: { name: "VIP dorada", tint: [1.5, 1.1, 0.25], size: 2, health: 24, speed: 4, damagePerSecond: 0, reward: 25, flees: true },
+  conga: { name: "Conga", tint: [1.3, 0.7, 0.25], size: 2, health: 8, speed: 2.8, damagePerSecond: 8, reward: 1, conga: 5 },
+  bat: { name: "Murciélaga", tint: [0.5, 0.6, 1.5], size: 2.4, health: 8, speed: 5, damagePerSecond: 10, reward: 2, ceiling: true },
   thrower: {
     name: "Lanzadora",
     tint: [1, 0.35, 0.3],

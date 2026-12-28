@@ -72,8 +72,9 @@ export class Game {
     });
     this.rats = new RatSystem(
       scene,
+      this.player,
       (type) => this.onRatKilled(type),
-      (cue) => this.audio.bossCue(cue),
+      (cue) => this.audio.ratCue(cue),
     );
     this.waves = new WaveSystem(
       this.rats,

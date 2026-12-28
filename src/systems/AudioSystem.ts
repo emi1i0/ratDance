@@ -33,7 +33,7 @@ export interface InstrumentCue extends SampleCue {
 
 const NOISE_LENGTH = 0.5; // segundos
 
-export type BossCue = "windup" | "enrage";
+export type RatCue = "windup" | "enrage" | "vip" | "screech";
 
 export class AudioSystem {
   private ctx: AudioContext | null = null;
@@ -283,8 +283,19 @@ export class AudioSystem {
     }
   }
 
-  /** Voz de jefa: "windup" sube (está por tirar) y "enrage" es un rugido que cae. */
-  bossCue(cue: BossCue): void {
+  /** "windup" sube (la jefa está por tirar), "enrage" es un rugido que cae, "vip" brilla y "screech" chilla. */
+  ratCue(cue: RatCue): void {
+    if (cue === "vip") {
+      for (const [i, note] of [1568, 1976, 2349, 3136].entries()) {
+        setTimeout(() => this.sweep("triangle", note, note, 0.25, 0.25), i * 80);
+      }
+      return;
+    }
+    if (cue === "screech") {
+      this.sweep("sawtooth", 2400 * jitter(0.08), 3600, 0.12, 0.16);
+      this.sweep("square", 3100 * jitter(0.08), 1500, 0.35, 0.12);
+      return;
+    }
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime;

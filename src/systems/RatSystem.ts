@@ -5,8 +5,9 @@ import { SpriteManager } from "@babylonjs/core/Sprites/spriteManager";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Sprite } from "@babylonjs/core/Sprites/sprite";
 import { RAT_TYPES, type RatType } from "../data/rats";
-import { HOLES, ROOM_HALF, SHELF_DEPTH, SHELF_HEIGHTS, SHELF_THICKNESS } from "../data/room";
-import type { BossCue } from "./AudioSystem";
+import { HOLES, ROOM_HALF, ROOM_HEIGHT, SHELF_DEPTH, SHELF_HEIGHTS, SHELF_THICKNESS } from "../data/room";
+import type { RatCue } from "./AudioSystem";
+import type { PlayerView } from "./PlayerView";
 // Importar el asset hace que Vite le agregue un hash a la URL en el build (evita caché vieja).
 import ratSheetUrl from "../assets/rat_dance.png";
 
@@ -32,6 +33,14 @@ const THROW_SPREAD = 0.45; // radianes entre las ratas de un mismo tiro
 // Enfurecida: más rápida y al rojo.
 const ENRAGED_SPEED = 2.2; // multiplica la velocidad
 const ENRAGED_TINT: RatType["tint"] = [1.3, 0.25, 0.2];
+// Conga: la fila serpentea, así las de atrás asoman por los costados.
+const CONGA_GAP = 1.7; // distancia entre una y la siguiente
+const CONGA_SWAY = 1.3; // cuánto se corre a cada lado
+const LEADER_TINT: RatType["tint"] = [1.5, 1.4, 1.1];
+// Murciélaga: a esta distancia se queda colgada, chilla y salta.
+const DROP_DISTANCE = 11;
+const DROP_LANDING = 5;
+const SHY_ALPHA = 0.6;
 const PERCH_SPREAD = 16; // hasta dónde se aleja del centro del estante
 const MAX_RATS = 200;
 const HIT_FLASH_TIME = 0.08; // segundos que la rata queda blanca al recibir un impacto
@@ -49,6 +58,9 @@ export interface Rat {
   throwTimer: number; // segundos hasta el próximo tiro (solo si el tipo tira ratas)
   sibling?: Rat; // la otra gemela, mientras viva
   enraged: boolean;
+  still: boolean; // con el baile frenado
+  ceiling: boolean; // todavía va por el techo
+  conga?: { line: Rat[]; remaining: number; length: number; back: Vector3 }; // `back`: del destino a la ratonera
 }
 
 interface Leap {
@@ -69,17 +81,18 @@ export const hitHeight = (rat: Rat) => rat.type.size * 0.9;
 // A esta distancia la rata se queda bailando y hace daño; las grandes se frenan antes.
 const reachDistance = (type: RatType) => 1.2 + type.size * 0.2;
 
-/** Ratas que caminan hacia el jugador (en el origen) y le hacen daño al llegar. */
+/** Ratas que van hacia el jugador (en el origen) y le hacen daño al llegar. */
 export class RatSystem {
   private alive: Rat[] = [];
   private manager: SpriteManager;
   private lastHole = -1;
 
-  /** `onKill` se llama en toda muerte, sin importar qué la causó; `onBossCue`, cuando una jefa avisa algo. */
+  /** `onKill` se llama en toda muerte, sin importar qué la causó; `onCue`, cuando una avisa algo con sonido. */
   constructor(
     scene: Scene,
+    private player: PlayerView,
     private onKill: (type: RatType) => void,
-    private onBossCue: (cue: BossCue) => void,
+    private onCue: (cue: RatCue) => void,
   ) {
     // SpriteManager: dibuja muchos sprites de un mismo spritesheet en un solo draw call.
     this.manager = new SpriteManager("rats", ratSheetUrl, MAX_RATS, CELL_SIZE, scene, 0.01, Texture.NEAREST_SAMPLINGMODE);
@@ -93,7 +106,8 @@ export class RatSystem {
   /** Mueve las ratas y devuelve el daño total que le hicieron al jugador en este frame. */
   update(dt: number): number {
     let damage = 0;
-    for (const rat of this.alive) {
+    // Se copia la lista: las que se escapan se sacan de la original mientras la recorremos.
+    for (const rat of [...this.alive]) {
       if (rat.flash > 0) {
         rat.flash -= dt;
       } else {
@@ -105,22 +119,56 @@ export class RatSystem {
         updateLeap(rat, dt);
         continue;
       }
+      if (rat.type.shy) setStill(rat, this.player.sees(rat.sprite.position));
+      if (rat.still) continue;
       if (rat.type.throws && this.updateThrow(rat, dt)) continue; // frenada, preparando el tiro
 
-      const toGoal = rat.goal.subtract(rat.sprite.position);
-      const distance = toGoal.length();
-      const step = rat.type.speed * (rat.enraged ? ENRAGED_SPEED : 1) * dt;
-      if (distance > step) {
-        rat.sprite.position.addInPlace(toGoal.scaleInPlace(step / distance));
-      } else {
-        rat.sprite.position.copyFrom(rat.goal);
-        damage += rat.type.damagePerSecond * dt;
-      }
+      if (!this.advance(rat, rat.type.speed * (rat.enraged ? ENRAGED_SPEED : 1) * dt)) continue;
+      if (rat.type.flees) this.remove(rat);
+      else damage += rat.type.damagePerSecond * dt;
     }
     return damage;
   }
 
-  /** Hace entrar una rata: por una ratonera, asomada a un estante o, si son gemelas, dos a la vez. */
+  /** Avanza `step` hacia su destino; devuelve true si ya llegó. */
+  private advance(rat: Rat, step: number): boolean {
+    const { position } = rat.sprite;
+    if (rat.conga) {
+      const { back, length } = rat.conga;
+      const left = (rat.conga.remaining -= step);
+      if (left <= 0) {
+        position.copyFrom(rat.goal);
+        return true;
+      }
+      // Todas siguen la misma curva; se endereza en la ratonera y al llegar.
+      const sway = Math.sin(left * 0.55) * CONGA_SWAY * clamp01(left / 6) * clamp01((length - left) / 4);
+      position.set(rat.goal.x + back.x * left + back.z * sway, rat.goal.y, rat.goal.z + back.z * left - back.x * sway);
+      return false;
+    }
+
+    const toGoal = rat.goal.subtract(position);
+    if (rat.ceiling) {
+      toGoal.y = 0;
+      if (Math.hypot(position.x, position.z) <= DROP_DISTANCE) {
+        rat.ceiling = false;
+        const landing = new Vector3(position.x, 0, position.z).normalize().scaleInPlace(DROP_LANDING);
+        this.leap(rat, landing, { time: -PERCH_TIME, duration: LEAP_TIME, hop: 0 });
+        this.onCue("screech");
+        return false;
+      }
+    }
+    const distance = toGoal.length();
+    // La que se escapa se pierde en lo oscuro de la ratonera.
+    if (rat.type.flees && distance < 2.5) rat.emerging = EMERGE_TIME * (1 - distance / 2.5);
+    if (distance <= step) {
+      position.copyFrom(rat.goal);
+      return true;
+    }
+    position.addInPlace(toGoal.scaleInPlace(step / distance));
+    return false;
+  }
+
+  /** Hace entrar una rata (o dos, si son gemelas, o una fila, si es la conga) según su tipo. */
   spawn(type: RatType): void {
     if (type.twins) {
       const wall = Math.floor(Math.random() * 4);
@@ -131,8 +179,28 @@ export class RatSystem {
       }
       return;
     }
+    if (type.conga) return this.spawnConga(type, type.conga);
+    if (type.flees) {
+      const { wall, point } = this.pickHole(type);
+      const rat = this.create(type, point);
+      if (!rat) return;
+      // Se va por la ratonera grande de una pared vecina: cruza a la vista sin pasar por encima del jugador.
+      const exit = wallPoint(wall + (Math.random() < 0.5 ? 1 : 3), 0, ROOM_HALF - WALL_GAP);
+      rat.goal.set(exit.x, rat.goal.y, exit.z);
+      this.onCue("vip");
+      return;
+    }
+    if (type.ceiling) {
+      const point = wallPoint(Math.floor(Math.random() * 4), (Math.random() * 2 - 1) * PERCH_SPREAD, ROOM_HALF - SHELF_DEPTH);
+      const rat = this.create(type, point);
+      if (!rat) return;
+      rat.ceiling = true;
+      rat.sprite.invertV = true; // cabeza abajo
+      rat.sprite.position.y = ROOM_HEIGHT - feetOffset(type);
+      return;
+    }
     if (!type.leaps) {
-      this.create(type, this.pickHole(type));
+      this.create(type, this.pickHole(type).point);
       return;
     }
     const start = this.pickPerch();
@@ -140,6 +208,25 @@ export class RatSystem {
     if (!rat) return;
     const forward = new Vector3(rat.goal.x - start.x, 0, rat.goal.z - start.z).normalize();
     this.leap(rat, start.add(forward.scale(LEAP_DISTANCE)), { time: -PERCH_TIME, duration: LEAP_TIME, hop: LEAP_HOP });
+  }
+
+  /** Fila que sale de una misma ratonera, una atrás de otra (las últimas arrancan detrás de la pared). */
+  private spawnConga(type: RatType, count: number): void {
+    const { point } = this.pickHole(type);
+    const line: Rat[] = [];
+    for (let i = 0; i < count; i++) {
+      const rat = this.create(type, point);
+      if (!rat) return;
+      const angle = Math.atan2(point.x, point.z) + (i - (count - 1) / 2) * 0.3; // al llegar se abren en abanico
+      const reach = reachDistance(type);
+      rat.goal.set(Math.sin(angle) * reach, rat.goal.y, Math.cos(angle) * reach);
+      const back = new Vector3(point.x - rat.goal.x, 0, point.z - rat.goal.z);
+      const length = back.length();
+      rat.conga = { line, length, remaining: length + i * CONGA_GAP, back: back.normalize() };
+      rat.emerging = EMERGE_TIME + (i * CONGA_GAP) / type.speed;
+      this.advance(rat, 0); // la ubica en su lugar de la fila
+      line.push(rat);
+    }
   }
 
   /** Crea la rata con los pies en `feet`; null si ya hay demasiadas. */
@@ -167,6 +254,8 @@ export class RatSystem {
       goal,
       throwTimer: type.throws?.every ?? 0,
       enraged: false,
+      still: false,
+      ceiling: false,
     };
     sprite.color = currentColor(rat);
     this.alive.push(rat);
@@ -189,7 +278,7 @@ export class RatSystem {
     const wasWalking = rat.throwTimer > WINDUP_TIME;
     rat.throwTimer -= dt;
     if (rat.throwTimer > WINDUP_TIME) return false;
-    if (wasWalking) this.onBossCue("windup");
+    if (wasWalking) this.onCue("windup");
     if (rat.throwTimer > 0) return true;
 
     rat.throwTimer = every + WINDUP_TIME;
@@ -206,14 +295,15 @@ export class RatSystem {
     return true;
   }
 
-  /** Una ratonera al azar, nunca dos veces seguidas la misma. Devuelve el punto en el piso. */
-  private pickHole(type: RatType): Vector3 {
+  /** Una ratonera al azar, nunca dos veces seguidas la misma. Devuelve la pared y el punto en el piso. */
+  private pickHole(type: RatType): { wall: number; point: Vector3 } {
     // Las 4 paredes tienen las mismas ratoneras: `index` recorre pared por pared.
     let index: number;
     do index = Math.floor(Math.random() * HOLES.length * 4);
     while (index === this.lastHole || (type.boss && !HOLES[index % HOLES.length].big));
     this.lastHole = index;
-    return wallPoint(Math.floor(index / HOLES.length), HOLES[index % HOLES.length].offset, ROOM_HALF - WALL_GAP);
+    const wall = Math.floor(index / HOLES.length);
+    return { wall, point: wallPoint(wall, HOLES[index % HOLES.length].offset, ROOM_HALF - WALL_GAP) };
   }
 
   /** Un punto al azar en el borde del estante de abajo de cualquier pared. */
@@ -241,13 +331,22 @@ export class RatSystem {
     this.alive.length = 0;
   }
 
-  private kill(rat: Rat): void {
+  private remove(rat: Rat): void {
     rat.sprite.dispose();
     this.alive.splice(this.alive.indexOf(rat), 1);
+  }
+
+  private kill(rat: Rat): void {
+    this.remove(rat);
+    if (isLeader(rat) && !rat.enraged) {
+      const followers = rat.conga!.line.filter((other) => this.alive.includes(other));
+      for (const other of followers) other.enraged = true;
+      if (followers.length) this.onCue("enrage");
+    }
     if (rat.sibling) {
       rat.sibling.enraged = true;
       rat.sibling.sibling = undefined;
-      this.onBossCue("enrage");
+      this.onCue("enrage");
     }
     this.onKill(rat.type);
   }
@@ -265,6 +364,7 @@ function wallPoint(wall: number, offset: number, depth: number): Vector3 {
 function updateLeap(rat: Rat, dt: number): void {
   const leap = rat.leap!;
   leap.time += dt;
+  if (leap.time > 0) rat.sprite.invertV = false; // la murciélaga se da vuelta al soltarse
   const t = Math.min(1, Math.max(0, leap.time / leap.duration));
   Vector3.LerpToRef(leap.from, leap.to, t, rat.sprite.position);
   rat.sprite.position.y = leap.from.y + (leap.to.y - leap.from.y) * t * t + leap.hop * 4 * t * (1 - t);
@@ -273,8 +373,23 @@ function updateLeap(rat: Rat, dt: number): void {
 
 /** Color del sprite: el tinte del tipo, más oscuro al salir de la ratonera y titilando al preparar un tiro. */
 function currentColor(rat: Rat): Color4 {
-  const [r, g, b] = rat.enraged ? ENRAGED_TINT : rat.type.tint;
-  let light = BRIGHTNESS * (1 - rat.emerging / EMERGE_TIME);
+  const [r, g, b] = rat.enraged ? ENRAGED_TINT : isLeader(rat) ? LEADER_TINT : rat.type.tint;
+  let light = BRIGHTNESS * clamp01(1 - rat.emerging / EMERGE_TIME);
   if (rat.type.throws && rat.throwTimer < WINDUP_TIME) light *= 1.4 + 0.6 * Math.sin(rat.throwTimer * 20);
-  return new Color4(r * light, g * light, b * light, 1);
+  return new Color4(r * light, g * light, b * light, rat.type.shy ? SHY_ALPHA : 1);
 }
+
+const isLeader = (rat: Rat) => rat.conga?.line[0] === rat;
+
+/** Frena o retoma el baile, sin saltar de cuadro. */
+function setStill(rat: Rat, still: boolean): void {
+  if (rat.still === still) return;
+  rat.still = still;
+  const { sprite } = rat;
+  if (still) return sprite.stopAnimation();
+  const frame = sprite.cellIndex;
+  sprite.playAnimation(0, FRAME_COUNT - 1, true, FRAME_MS);
+  sprite.cellIndex = frame;
+}
+
+const clamp01 = (value: number) => Math.max(0, Math.min(1, value));

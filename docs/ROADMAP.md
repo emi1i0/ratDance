@@ -40,10 +40,10 @@ El plan completo de contenido, con su análisis, está en `PLAN_CONTENIDO.md` (p
   Cada una tiene su proyectil, sus pedacitos al pegar y sus sonidos.
 - [x] **Tostadora** — cuarta arma: dos tostadas en arco que explotan en área (`gravity` y `splash` son
   datos del arma, listos para reusar).
-- [ ] **Tímida** — solo avanza cuando no la mirás.
-- [ ] **VIP dorada** — no ataca: cruza de una ratonera a otra y suelta mucho queso si la matás.
-- [ ] **Conga** — fila de ratas; si matás a la primera, el resto acelera.
-- [ ] **Murciélaga** — avanza por el techo cabeza abajo (`sprite.invertV`), chilla y se descuelga cerca.
+- [x] **Tímida** — solo avanza cuando no la mirás.
+- [x] **VIP dorada** — no ataca: cruza de una ratonera a otra y suelta mucho queso si la matás.
+- [x] **Conga** — fila de ratas; si matás a la primera, el resto acelera.
+- [x] **Murciélaga** — avanza por el techo cabeza abajo (`sprite.invertV`), chilla y se descuelga cerca.
 - [ ] **Jefa DJ** — corta la música y apaga las luces: todas se congelan. Si disparás en el silencio,
   se enfurecen (reusar `enraged`). Necesita casi un segundo de aviso, porque se dispara manteniendo.
 - [ ] **15 oleadas** — lanzadora en la 5, gemelas en la 10, DJ en la 15; cada rata nueva se presenta en

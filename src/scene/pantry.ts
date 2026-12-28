@@ -6,13 +6,12 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { ExtrudeShape } from "@babylonjs/core/Meshes/Builders/shapeBuilder";
-import { HOLES, ROOM_HALF, SHELF_DEPTH, SHELF_HEIGHTS, SHELF_THICKNESS, type Hole } from "../data/room";
+import { HOLES, ROOM_HALF, ROOM_HEIGHT, SHELF_DEPTH, SHELF_HEIGHTS, SHELF_THICKNESS, type Hole } from "../data/room";
 import { extrudeFlat } from "./shapes";
 import { cheesePaint, noise, pixelMaterial, speckle, woodPaint } from "./textures";
 
 // La alacena vista desde el tamaño de una rata: todo es gigante. Las ratas salen de
 // ratoneras en las paredes; los objetos van contra la pared y dejan libre el paso de cada una.
-export const ROOM_HEIGHT = 24;
 const ITEM_SPACING = 5.4;
 const ITEMS_PER_ROW = 7;
 const HOLE_CLEARANCE = 4; // a menos de esto de una ratonera no se apoya nada en el piso

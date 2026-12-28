@@ -2,6 +2,7 @@
 // Lo empaqueta y ejecuta run.mjs.
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Logger } from "@babylonjs/core/Misc/logger";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import type { CharacterId } from "../../src/data/characters";
 import type { PerkId } from "../../src/data/perks";
@@ -75,7 +76,7 @@ function play({ weapon, character, perks, skill, seed }: SimOptions, scene: Scen
   let won = false;
   let damageTaken = 0;
 
-  const rats = new RatSystem(scene, (type) => run.ratKilled(type), () => {});
+  const rats = new RatSystem(scene, player, (type) => run.ratKilled(type), () => {});
   const waves: WaveSystem = new WaveSystem(
     rats,
     () => {},
@@ -92,7 +93,7 @@ function play({ weapon, character, perks, skill, seed }: SimOptions, scene: Scen
     () => (won = true),
   );
   const weapons = new WeaponSystem(scene, player, rats, run.weapon, canvas.element, () => null, () => {}, () => {}, () => {});
-  const bot = new Bot(player, SKILLS[skill], seededRandom(seed + 1_000_003));
+  const bot = new Bot(player, SKILLS[skill], seededRandom(seed + 1_000_003), () => weapons.weapon.projectileSpeed);
 
   waves.start();
   while (!won && run.health > 0 && run.survived < MAX_TIME) {
@@ -114,8 +115,10 @@ class Bot {
   private wait = 0;
   private refresh = 0;
   private error = { yaw: 0, pitch: 0 };
+  private last: Vector3 | null = null;
+  private lastTarget: Rat | null = null;
 
-  constructor(private player: PlayerView, private skill: Skill, private random: () => number) {}
+  constructor(private player: PlayerView, private skill: Skill, private random: () => number, private projectileSpeed: () => number) {}
 
   /** Mueve la mira y devuelve si aprieta el gatillo. */
   update(dt: number, rats: readonly Rat[]): boolean {
@@ -133,7 +136,13 @@ class Bot {
     }
     if (this.wait > 0) return false;
 
-    const { x, y, z } = best.sprite.position;
+    // Apunta adelante de la que se mueve de costado, según lo que tarda en llegar el tiro.
+    const now = best.sprite.position;
+    const flight = now.length() / this.projectileSpeed();
+    const lead = this.last && best === this.lastTarget ? now.subtract(this.last).scale(flight / dt) : Vector3.Zero();
+    this.last = now.clone();
+    this.lastTarget = best;
+    const { x, y, z } = now.add(lead);
     const { camera } = this.player;
     const distance = Math.hypot(x, z);
     const yaw = this.player.angleTo(x, z) + this.error.yaw;
@@ -152,7 +161,7 @@ class Bot {
     for (const rat of rats) {
       const { x, z } = rat.sprite.position;
       const distance = Math.hypot(x, z);
-      const seen = Math.abs(this.player.angleTo(x, z)) < this.player.halfViewAngle;
+      const seen = this.player.sees(rat.sprite.position);
       if (!seen && distance > WARN_DISTANCE && !rat.type.boss) continue;
       // Cambiar de blanco cuesta: solo si el otro llega bastante antes.
       const time = (distance / rat.type.speed) * (rat === this.target ? 0.7 : 1);
