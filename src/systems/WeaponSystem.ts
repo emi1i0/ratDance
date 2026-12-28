@@ -9,6 +9,8 @@ import type { PlayerView } from "./PlayerView";
 import { hitHeight, hitRadius, type Rat, type RatSystem } from "./RatSystem";
 
 const FAN_ANGLE = 0.06; // radianes entre proyectiles vecinos del abanico
+// Un click corto durante la espera se ignora, salvo que falte menos que esto (apenas adelantado).
+const CLICK_BUFFER = 0.08; // segundos
 const MUZZLE_OFFSET = 0.5; // distancia delante de la cámara donde nace el proyectil
 
 interface Projectile {
@@ -44,7 +46,7 @@ export class WeaponSystem {
     canvas.addEventListener("mousedown", (e) => {
       if (e.button !== 0 || !this.player.isLocked) return;
       this.triggerHeld = true;
-      this.shotQueued = true;
+      this.shotQueued = this.cooldown <= CLICK_BUFFER;
     });
     window.addEventListener("mouseup", (e) => {
       if (e.button === 0) this.triggerHeld = false;
