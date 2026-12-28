@@ -1,6 +1,10 @@
 import type { Scene } from "@babylonjs/core/scene";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { CreateIcoSphere } from "@babylonjs/core/Meshes/Builders/icoSphereBuilder";
 import { createProjectile, PROJECTILES, type ProjectileId } from "../scene/projectileModels";
 
 const CHIP_COUNT_KILL = 10;
@@ -10,6 +14,7 @@ const CHIP_SPEED_MAX = 6;
 const CHIP_LIFETIME = 0.45; // segundos
 const CHIP_SPIN = 15; // radianes por segundo
 const GRAVITY = 15;
+const BLAST_TIME = 0.28; // segundos
 
 interface Chip {
   mesh: AbstractMesh;
@@ -21,6 +26,8 @@ interface Chip {
 /** Feedback de impacto: pedacitos del proyectil en el mundo + hitmarker en la mira. */
 export class HitEffects {
   private chips: Chip[] = [];
+  private blasts: { mesh: Mesh; radius: number; age: number }[] = [];
+  private blastMaterial?: StandardMaterial;
 
   constructor(private scene: Scene, private hitmarker: HTMLElement) {}
 
@@ -45,7 +52,31 @@ export class HitEffects {
     this.hitmarker.classList.add("show");
   }
 
+  /** Explosión: una bola facetada que crece hasta el radio real del daño y se desvanece. */
+  explode(center: Vector3, radius: number): void {
+    if (!this.blastMaterial) {
+      this.blastMaterial = new StandardMaterial("blast", this.scene);
+      this.blastMaterial.disableLighting = true;
+      this.blastMaterial.emissiveColor = new Color3(1, 0.62, 0.2);
+    }
+    const mesh = CreateIcoSphere("blast", { radius: 1, subdivisions: 1 }, this.scene);
+    mesh.material = this.blastMaterial;
+    mesh.position = center.clone();
+    this.blasts.push({ mesh, radius, age: 0 });
+  }
+
   update(dt: number): void {
+    for (let i = this.blasts.length - 1; i >= 0; i--) {
+      const { mesh, radius } = this.blasts[i];
+      const t = (this.blasts[i].age += dt) / BLAST_TIME;
+      if (t >= 1) {
+        mesh.dispose();
+        this.blasts.splice(i, 1);
+        continue;
+      }
+      mesh.scaling.setAll(radius * (1 - (1 - t) ** 3)); // rápido al principio
+      mesh.visibility = 0.75 * (1 - t); // visibility: opacidad propia de cada malla
+    }
     for (let i = this.chips.length - 1; i >= 0; i--) {
       const s = this.chips[i];
       s.age += dt;

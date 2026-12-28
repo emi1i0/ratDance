@@ -165,6 +165,10 @@ export class AudioSystem {
       // Golpe seco: estallido de ruido con un bombazo grave debajo.
       this.noise("lowpass", 2600 * jitter(0.1), 300, 0.38, 0.6);
       this.sweep("sine", 170 * jitter(0.05), 45, 0.32, 0.7);
+    } else if (projectile === "toast") {
+      // "¡Clac!" de la palanca y el resorte que sube.
+      this.noise("highpass", 1800, 2600, 0.04, 0.5);
+      this.sweep("triangle", 320 * jitter(0.05), 980, 0.13, 0.4);
     } else {
       this.twang();
     }
@@ -174,7 +178,13 @@ export class AudioSystem {
   hit(projectile: ProjectileId): void {
     if (projectile === "cheese") this.sweep("square", 260 * jitter(0.1), 90, 0.04, 0.25); // "tic" blando
     else if (projectile === "crumb") this.noise("bandpass", 2400 * jitter(0.2), 1500, 0.06, 0.5); // crujido
+    else if (projectile === "toast") this.noise("lowpass", 900, 300, 0.07, 0.4); // golpe sordo
     else this.sweep("triangle", 1100 * jitter(0.08), 520, 0.05, 0.5); // "toc" de madera
+  }
+
+  explosion(): void {
+    this.noise("lowpass", 1100 * jitter(0.1), 70, 0.45, 0.6);
+    this.sweep("sine", 130 * jitter(0.08), 34, 0.4, 0.6);
   }
 
   /** Campanita aguda de impacto crítico, encima del sonido normal. */

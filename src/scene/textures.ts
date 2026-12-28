@@ -50,6 +50,14 @@ export const cheesePaint: Painter = (ctx, size) => {
   for (const [x, y, r] of [[7, 8, 4], [22, 6, 3], [15, 19, 5], [27, 23, 3], [5, 27, 3]]) ctx.fillRect(x - r / 2, y - r / 2, r, r);
 };
 
+/** Tostada de frente: miga dorada con borde de corteza. */
+export const toastPaint: Painter = (ctx, size) => {
+  speckle("#e0a24e")(ctx, size);
+  ctx.strokeStyle = "#8a4b1c";
+  ctx.lineWidth = size / 6;
+  ctx.strokeRect(0, 0, size, size);
+};
+
 /** Número pseudoaleatorio fijo (0 a 1) para cada n: el escenario sale siempre igual. */
 export function noise(n: number): number {
   const x = Math.sin(n * 127.1 + 11.7) * 43758.5453;

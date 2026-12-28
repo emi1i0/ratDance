@@ -6,8 +6,8 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
-import { extrudeFlat } from "./shapes";
-import { cheesePaint, pixelMaterial, speckle, woodPaint } from "./textures";
+import { extrudeFlat, toastOutline } from "./shapes";
+import { cheesePaint, pixelMaterial, speckle, toastPaint, woodPaint } from "./textures";
 
 // Armas low-poly armadas por código, apuntando a +Z y con el origen en el medio del cuerpo.
 // Se dibujan a 360 líneas: importa la silueta, no el detalle.
@@ -19,12 +19,13 @@ export interface WeaponModel {
   setCharge?: (charge: number) => void;
 }
 
-export type WeaponModelId = "cheeseGun" | "crumbShotgun" | "toothpickCrossbow";
+export type WeaponModelId = "cheeseGun" | "crumbShotgun" | "toothpickCrossbow" | "toaster";
 
 export const WEAPON_MODELS: Record<WeaponModelId, (scene: Scene) => WeaponModel> = {
   cheeseGun: createCheeseGun,
   crumbShotgun: createCrumbShotgun,
   toothpickCrossbow: createToothpickCrossbow,
+  toaster: createToaster,
 };
 
 /** Cuña de queso con caño de lata y mango de madera. */
@@ -111,6 +112,35 @@ function createToothpickCrossbow(scene: Scene): WeaponModel {
     });
     loaded.setEnabled(charge > 0);
     loaded.position.z = nock.z + 0.08; // el escarbadientes viaja apoyado en el elástico
+  };
+  setCharge(1);
+  return { root, squash, setCharge };
+}
+
+/** Tostadora de lata con tapas rojas; las dos tostadas saltan al disparar y vuelven a asomarse. */
+function createToaster(scene: Scene): WeaponModel {
+  const { root, squash, add, tube, box, material } = kit(scene, "toaster");
+  const metal = material("metal", 16, metalPaint);
+  const red = material("red", 16, speckle("#d8402f", 0.1));
+  const dark = material("dark", 16, speckle("#2a2028"));
+  const toast = material("toast", 32, toastPaint);
+
+  add(box(0.3, 0.24, 0.4), metal, squash, 0, -0.02, 0.05);
+  for (const z of [-0.17, 0.27]) add(box(0.33, 0.27, 0.05), red, squash, 0, -0.02, z);
+  for (const x of [-0.07, 0.07]) add(box(0.065, 0.01, 0.34), dark, squash, x, 0.102, 0.05); // ranuras
+  add(box(0.04, 0.12, 0.012), dark, squash, 0.1, -0.02, -0.2); // riel de la palanca
+  const lever = add(box(0.09, 0.035, 0.06), dark, root, 0.1, 0, -0.22);
+  add(tube(0.03, 0.07), metal, squash, -0.08, -0.06, -0.2).rotation.x = Math.PI / 2; // perilla
+
+  const toasts = new TransformNode("toasts", scene);
+  toasts.parent = root;
+  for (const x of [-0.07, 0.07]) {
+    add(extrudeFlat(scene, toastOutline(0.28), 0.045, 0.14), toast, toasts, x, 0, 0.05).rotation.y = Math.PI / 2;
+  }
+  const setCharge = (charge: number) => {
+    toasts.setEnabled(charge > 0);
+    toasts.position.y = -0.04 + 0.17 * charge; // se van asomando por las ranuras
+    lever.position.y = -0.06 + 0.1 * charge;
   };
   setCharge(1);
   return { root, squash, setCharge };

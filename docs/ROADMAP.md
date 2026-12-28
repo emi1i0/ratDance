@@ -38,6 +38,8 @@ El plan completo de contenido, con su análisis, está en `PLAN_CONTENIDO.md` (p
 - [x] **Aviso de atrás** — flechas alrededor de la mira y pasitos en estéreo.
 - [x] **Armas visibles** — modelos por código de las tres, con retroceso, arrastre y vaivén.
   Cada una tiene su proyectil, sus pedacitos al pegar y sus sonidos.
+- [x] **Tostadora** — cuarta arma: dos tostadas en arco que explotan en área (`gravity` y `splash` son
+  datos del arma, listos para reusar).
 - [ ] **Tímida** — solo avanza cuando no la mirás.
 - [ ] **VIP dorada** — no ataca: cruza de una ratonera a otra y suelta mucho queso si la matás.
 - [ ] **Conga** — fila de ratas; si matás a la primera, el resto acelera.

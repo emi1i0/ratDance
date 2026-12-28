@@ -21,3 +21,9 @@ export function extrudeFlat(scene: Scene, shape: Vector3[], thickness: number, u
   mesh.setVerticesData(VertexBuffer.UVKind, uvs);
   return mesh;
 }
+
+/** Contorno de una tostada de `size` de ancho: base recta y la panza de arriba redondeada. */
+export function toastOutline(size: number): Vector3[] {
+  const points = [[-0.42, -0.5], [0.42, -0.5], [0.42, 0.1], [0.5, 0.25], [0.42, 0.45], [0.2, 0.5], [-0.2, 0.5], [-0.42, 0.45], [-0.5, 0.25], [-0.42, 0.1], [-0.42, -0.5]];
+  return points.map(([x, y]) => new Vector3(x * size, y * size, 0));
+}

@@ -39,8 +39,8 @@ Nivel por defecto (ajustable): **10 oleadas, boss en la 5 y en la 10**. Partidas
 
 ### Armas
 - Varias, disparan **proyectiles** (no hitscan) porque algunas tendrán mecánicas dinámicas.
-- Por ahora, tres placeholder: Lanzaqueso (base), Escopeta de Migas (abanico) y Ballesta de
-  Escarbadientes (mucho daño, lenta). Las definitivas están pendientes.
+- Por ahora, cuatro: Lanzaqueso (base), Escopeta de Migas (abanico), Ballesta de Escarbadientes
+  (mucho daño, lenta) y Tostadora (dos tostadas en arco que explotan en área). Las definitivas están pendientes.
 
 ### Ratas
 - Salen de 12 ratoneras (3 por pared, 360°) y caminan hacia el jugador; cada una frena en su propio

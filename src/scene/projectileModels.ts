@@ -6,12 +6,12 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CreatePolyhedron } from "@babylonjs/core/Meshes/Builders/polyhedronBuilder";
-import { extrudeFlat } from "./shapes";
-import { cheesePaint, pixelMaterial, speckle } from "./textures";
+import { extrudeFlat, toastOutline } from "./shapes";
+import { cheesePaint, pixelMaterial, speckle, toastPaint } from "./textures";
 
 // Lo que tira cada arma. Solo es el dibujo: la colisión es un punto, así que el tamaño no cambia el juego.
 
-export type ProjectileId = "cheese" | "crumb" | "toothpick";
+export type ProjectileId = "cheese" | "crumb" | "toothpick" | "toast";
 
 interface ProjectileDef {
   spin: number; // radianes por segundo que gira en el aire; 0 = vuela derecho
@@ -46,6 +46,12 @@ export const PROJECTILES: Record<ProjectileId, ProjectileDef> = {
       mesh.rotation.x = Math.PI / 2; // el cilindro nace parado
       return mesh.bakeCurrentTransformIntoVertices(); // deja el giro fijo en la forma
     },
+  },
+  toast: {
+    spin: 9,
+    chip: 0.4,
+    paint: toastPaint,
+    build: (scene) => extrudeFlat(scene, toastOutline(0.36), 0.09, 0.18),
   },
 };
 

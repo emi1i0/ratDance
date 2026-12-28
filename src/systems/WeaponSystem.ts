@@ -11,6 +11,7 @@ const CLICK_BUFFER = 0.08; // segundos
 const MUZZLE_OFFSET = 0.5; // distancia delante de la cámara donde nace el proyectil
 
 const CRIT_MULTIPLIER = 1.8;
+const LOB_DISTANCE = 14; // los tiros en arco vuelven a pasar por la mira a esta distancia
 const MUZZLE_BLEND_TIME = 0.15; // segundos que tarda el dibujo en juntarse con el recorrido real
 
 interface Projectile {
@@ -40,6 +41,7 @@ export class WeaponSystem {
     private muzzle: () => Vector3 | null, // punta del caño, si el arma se ve
     private onShoot: () => void,
     private onHit: (point: Vector3, killed: boolean, critical: boolean) => void,
+    private onExplode: (point: Vector3, radius: number) => void,
   ) {
     // El primer click solo captura el mouse; se dispara recién con el mouse capturado.
     canvas.addEventListener("mousedown", (e) => {
@@ -62,6 +64,7 @@ export class WeaponSystem {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
       const from = p.position.clone();
+      p.velocity.y -= (this.weapon.gravity ?? 0) * dt;
       p.position.addInPlace(p.velocity.scale(dt));
       p.age += dt;
       const blend = Math.max(0, 1 - p.age / MUZZLE_BLEND_TIME);
@@ -74,12 +77,28 @@ export class WeaponSystem {
         const h = segmentHit(from, p.position, rat);
         if (h && (!hit || h.t < hit.t)) hit = { rat, ...h };
       }
-      if (hit) {
-        const critical = Math.random() < (this.weapon.critChance ?? 0);
-        const killed = this.rats.damage(hit.rat, p.damage * (critical ? CRIT_MULTIPLIER : 1));
-        this.onHit(hit.point, killed, critical);
-      }
-      if (hit || p.age > this.weapon.projectileLifetime || p.position.y < 0) this.remove(i);
+      const landed = p.position.y < 0;
+      if (this.weapon.splash && (hit || landed)) this.explode(hit?.point ?? p.position, this.weapon.splash, p.damage);
+      else if (hit) this.strike(hit.rat, hit.point, p.damage);
+      if (hit || landed || p.age > this.weapon.projectileLifetime) this.remove(i);
+    }
+  }
+
+  private strike(rat: Rat, point: Vector3, damage: number): void {
+    const critical = Math.random() < (this.weapon.critChance ?? 0);
+    const killed = this.rats.damage(rat, damage * (critical ? CRIT_MULTIPLIER : 1));
+    this.onHit(point, killed, critical);
+  }
+
+  /** Le pega a todas las ratas que toca la explosión. */
+  private explode(center: Vector3, radius: number, damage: number): void {
+    this.onExplode(center, radius);
+    // Se copia la lista: las que mueren se sacan de la original mientras la recorremos.
+    for (const rat of [...this.rats.rats]) {
+      const { x, y, z } = rat.sprite.position;
+      const near = Math.hypot(x - center.x, z - center.z) <= radius + hitRadius(rat);
+      const gap = Math.max(feetHeight(rat) - center.y, center.y - feetHeight(rat) - hitHeight(rat));
+      if (near && gap <= radius) this.strike(rat, new Vector3(x, y, z), damage);
     }
   }
 
@@ -122,6 +141,7 @@ export class WeaponSystem {
     mesh.position = position.add(drawOffset);
     mesh.lookAt(mesh.position.add(direction)); // punta hacia adelante
     const velocity = direction.scale(projectileSpeed);
+    velocity.y += ((this.weapon.gravity ?? 0) * LOB_DISTANCE) / projectileSpeed / 2;
     this.projectiles.push({ mesh, position, drawOffset, velocity, spin: PROJECTILES[projectile].spin, damage, age: 0 });
   }
 

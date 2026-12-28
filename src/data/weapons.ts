@@ -13,6 +13,8 @@ export interface WeaponDef {
   spread: number; // radianes entre proyectiles vecinos del abanico (también con Salva de Boliche)
   projectileSpeed: number; // unidades por segundo
   projectileLifetime: number; // segundos
+  gravity?: number; // si está, el tiro vuela en arco (unidades/s²)
+  splash?: number; // radio de la explosión al pegar o tocar el piso; todas adentro reciben el daño entero
   // Solo los dan los perks (ver PerkSystem.applyToWeapon):
   extraProjectiles?: number; // tiros de más, a los costados de los propios del arma
   extraDamage?: number; // daño de cada tiro de más
@@ -27,7 +29,7 @@ export interface WeaponDef {
   };
 }
 
-export type WeaponId = "cheeseGun" | "crumbShotgun" | "toothpickCrossbow";
+export type WeaponId = "cheeseGun" | "crumbShotgun" | "toothpickCrossbow" | "toaster";
 
 export const DEFAULT_WEAPON: WeaponId = "cheeseGun";
 
@@ -70,5 +72,20 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     projectileLifetime: 1,
     projectile: "toothpick",
     view: { model: "toothpickCrossbow", muzzle: [0.31, -0.24, 1.4], recoil: 1.2 },
+  },
+  toaster: {
+    name: "Tostadora",
+    text: "2 tostadas en arco que explotan",
+    price: 450,
+    damage: 18,
+    fireRate: 1.4,
+    projectiles: 2,
+    spread: 0.09,
+    projectileSpeed: 28,
+    projectileLifetime: 3,
+    gravity: 9,
+    splash: 2.5,
+    projectile: "toast",
+    view: { model: "toaster", muzzle: [0.33, -0.08, 0.95], recoil: 1.3 },
   },
 };

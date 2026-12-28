@@ -91,7 +91,7 @@ function play({ weapon, character, perks, skill, seed }: SimOptions, scene: Scen
     },
     () => (won = true),
   );
-  const weapons = new WeaponSystem(scene, player, rats, run.weapon, canvas.element, () => null, () => {}, () => {});
+  const weapons = new WeaponSystem(scene, player, rats, run.weapon, canvas.element, () => null, () => {}, () => {}, () => {});
   const bot = new Bot(player, SKILLS[skill], seededRandom(seed + 1_000_003));
 
   waves.start();

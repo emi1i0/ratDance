@@ -108,6 +108,10 @@ export class Game {
         if (critical) this.audio.critical();
         if (!killed) this.audio.hit(projectile); // si murió, suena el chillido de onRatKilled
       },
+      (point, radius) => {
+        this.effects.explode(point, radius);
+        this.audio.explosion();
+      },
     );
     this.showMenu();
   }
