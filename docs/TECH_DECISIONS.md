@@ -23,6 +23,8 @@ Cada decisión con su motivo. Si cambia, se actualiza acá.
   (suficiente para el look PS1 y textura de 1664², liviana).
 - **Contraste de las ratas** — borde claro agregado al spritesheet con `tools/add_outline.py`, sprite
   aclarado (`BRIGHTNESS`) y piso algo apagado: las ratas son lo más claro de la escena.
+- **Arma en la mano** — hija de la cámara y en `renderingGroupId = 1`, que se dibuja encima de la
+  escena. La bala real sale del centro de la cámara y pega en la mira; solo su dibujo sale del caño.
 - **Tinte y tamaño por sprite** — `sprite.color` y `sprite.size` dan variedad de ratas con un solo asset.
 - **Look PS1 por render a baja resolución** — `engine.setHardwareScalingLevel(n)` + texturas
   con filtrado `NEAREST`; auténtico y prácticamente gratis. Se dibuja a 360 líneas (`RENDER_HEIGHT`

@@ -4,6 +4,7 @@ import { PlayerView } from "../systems/PlayerView";
 import { RatSystem } from "../systems/RatSystem";
 import { TOTAL_WAVES, WaveSystem } from "../systems/WaveSystem";
 import { WeaponSystem } from "../systems/WeaponSystem";
+import { WeaponView } from "../systems/WeaponView";
 import { HitEffects } from "../systems/HitEffects";
 import { AudioSystem } from "../systems/AudioSystem";
 import { DAMAGE_SOUND, GAME_OVER_SOUND, MUSIC } from "../data/audio";
@@ -14,6 +15,7 @@ import { PERK_EVERY } from "../data/waves";
 import { WEAPONS, type WeaponDef, type WeaponId } from "../data/weapons";
 import { Progress } from "../save/progress";
 import { Hud } from "../ui/hud";
+import { Threats } from "../ui/threats";
 import { endScreen, menuScreen, pauseScreen, perkScreen, shopScreen } from "../ui/screens";
 import { loadSettings, SettingsPanel } from "../ui/settings";
 
@@ -36,6 +38,7 @@ export interface GameUI {
   hitmarker: HTMLElement;
   hud: HTMLElement;
   settings: HTMLElement;
+  threats: HTMLElement;
 }
 
 /** Dueño de los sistemas y de la máquina de estados. */
@@ -52,6 +55,8 @@ export class Game {
   private rats: RatSystem;
   private waves: WaveSystem;
   private weapons: WeaponSystem;
+  private weaponView: WeaponView;
+  private threats: Threats;
   private perks = new PerkSystem();
   private effects: HitEffects;
   private audio = new AudioSystem();
@@ -89,13 +94,19 @@ export class Game {
       this.showOptions(false);
       this.ui.overlay.querySelector<HTMLElement>('[data-action="options"]')?.focus();
     });
+    this.threats = new Threats(ui.threats, this.player, this.rats, (pan, behind) => this.audio.footsteps(pan, behind));
+    this.weaponView = new WeaponView(scene, this.player);
     this.weapons = new WeaponSystem(
       scene,
       this.player,
       this.rats,
       this.baseWeapon,
       canvas,
-      () => this.audio.shoot(),
+      () => this.weaponView.muzzle(),
+      () => {
+        this.audio.shoot();
+        this.weaponView.kick();
+      },
       (point, killed) => {
         this.effects.hit(point, killed);
         if (!killed) this.audio.hit(); // si murió, suena el chillido de onRatKilled
@@ -113,6 +124,8 @@ export class Game {
     this.waves.update(dt);
     const damage = this.rats.update(dt);
     this.weapons.update(dt);
+    this.weaponView.update(dt);
+    this.threats.update(dt);
     this.effects.update(dt);
 
     if (damage > 0) {
@@ -274,6 +287,7 @@ export class Game {
   /** Partida nueva desde la oleada 1. Se llama al capturar el mouse, así el cartel se ve. */
   private startRun(): void {
     this.clearRun();
+    this.weaponView.show(this.weapons.weapon);
     this.waves.start();
   }
 
@@ -281,6 +295,7 @@ export class Game {
     this.ui.overlay.dataset.kind = kind; // el CSS cambia el estilo según el tipo
     this.ui.overlay.innerHTML = html;
     this.ui.overlay.classList.remove("hidden");
+    if (kind === "menu" || kind === "shop") this.weaponView.show(null);
     // En el menú y la tienda no hay partida: el HUD se oculta para no mostrar valores viejos.
     this.ui.hud.classList.toggle("hidden", kind === "menu" || kind === "shop");
     this.showOptions(false);

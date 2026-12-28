@@ -12,8 +12,12 @@ import { feetHeight, hitHeight, hitRadius, type Rat, type RatSystem } from "./Ra
 const CLICK_BUFFER = 0.08; // segundos
 const MUZZLE_OFFSET = 0.5; // distancia delante de la cámara donde nace el proyectil
 
+const MUZZLE_BLEND_TIME = 0.15; // segundos que tarda el dibujo en juntarse con el recorrido real
+
 interface Projectile {
-  mesh: Mesh;
+  mesh: Mesh; // solo el dibujo: la colisión usa `position`
+  position: Vector3;
+  drawOffset: Vector3; // del recorrido real al caño del arma; se achica hasta desaparecer
   velocity: Vector3;
   damage: number;
   age: number;
@@ -34,6 +38,7 @@ export class WeaponSystem {
     /** Stats actuales; `Game` los reemplaza cuando cambian los perks. */
     public weapon: WeaponDef,
     canvas: HTMLCanvasElement,
+    private muzzle: () => Vector3 | null, // punta del caño, si el arma se ve
     private onShoot: () => void,
     private onHit: (point: Vector3, killed: boolean) => void,
   ) {
@@ -61,21 +66,23 @@ export class WeaponSystem {
 
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
-      const from = p.mesh.position.clone();
-      p.mesh.position.addInPlace(p.velocity.scale(dt));
+      const from = p.position.clone();
+      p.position.addInPlace(p.velocity.scale(dt));
       p.age += dt;
+      const blend = Math.max(0, 1 - p.age / MUZZLE_BLEND_TIME);
+      p.mesh.position.copyFrom(p.position).addInPlace(p.drawOffset.scale(blend));
 
       // Si el tramo cruza varias ratas, le pega a la primera en el camino (menor t).
       let hit: { rat: Rat; point: Vector3; t: number } | null = null;
       for (const rat of this.rats.rats) {
-        const h = segmentHit(from, p.mesh.position, rat);
+        const h = segmentHit(from, p.position, rat);
         if (h && (!hit || h.t < hit.t)) hit = { rat, ...h };
       }
       if (hit) {
         const killed = this.rats.damage(hit.rat, p.damage);
         this.onHit(hit.point, killed);
       }
-      if (hit || p.age > this.weapon.projectileLifetime || p.mesh.position.y < 0) this.remove(i);
+      if (hit || p.age > this.weapon.projectileLifetime || p.position.y < 0) this.remove(i);
     }
   }
 
@@ -111,8 +118,11 @@ export class WeaponSystem {
     const { damage, projectileSpeed, projectileDiameter } = this.weapon;
     const mesh = CreateSphere("projectile", { diameter: projectileDiameter, segments: 4 }, this.scene);
     mesh.material = this.material;
-    mesh.position = this.player.camera.position.add(direction.scale(MUZZLE_OFFSET));
-    this.projectiles.push({ mesh, velocity: direction.scale(projectileSpeed), damage, age: 0 });
+    // La bala real sale del centro de la cámara, así pega justo en la mira; el dibujo sale del caño.
+    const position = this.player.camera.position.add(direction.scale(MUZZLE_OFFSET));
+    const drawOffset = this.muzzle()?.subtract(position) ?? Vector3.Zero();
+    mesh.position = position.add(drawOffset);
+    this.projectiles.push({ mesh, position, drawOffset, velocity: direction.scale(projectileSpeed), damage, age: 0 });
   }
 
   private remove(index: number): void {

@@ -1,5 +1,7 @@
 // Armas. Valores placeholder hasta que se definan las reales.
 
+import type { WeaponModelId } from "../scene/weaponModels";
+
 export interface WeaponDef {
   name: string;
   text: string; // descripción corta para la tienda
@@ -11,6 +13,8 @@ export interface WeaponDef {
   projectileSpeed: number; // unidades por segundo
   projectileLifetime: number; // segundos
   projectileDiameter: number;
+  // Cómo se ve en la mano; sin esto no se ve. `muzzle` es la punta del caño relativa a la cámara.
+  view?: { model: WeaponModelId; muzzle: [x: number, y: number, z: number]; recoil: number };
 }
 
 export type WeaponId = "cheeseGun" | "crumbShotgun" | "toothpickCrossbow";
@@ -29,6 +33,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     projectileSpeed: 30,
     projectileLifetime: 2,
     projectileDiameter: 0.15,
+    view: { model: "cheeseGun", muzzle: [0.31, -0.32, 1.42], recoil: 1 },
   },
   crumbShotgun: {
     name: "Escopeta de Migas",

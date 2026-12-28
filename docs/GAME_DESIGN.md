@@ -29,6 +29,8 @@ Nivel por defecto (ajustable): **10 oleadas, boss en la 5 y en la 10**. Partidas
 - Controles: mouse para mirar 360° (pointer lock, se activa con click), click para disparar
   (mantener apretado dispara en automático, según la cadencia del arma).
 - Tiene vida; las ratas lo dañan al llegar.
+- **Aviso de lo que no ve**: flechas alrededor de la mira para las ratas a menos de 12 unidades fuera de
+  la vista (las jefas, siempre) y pasitos en estéreo, más graves si vienen de atrás.
 
 ### Personajes
 - Varios, cada uno con atributos distintos (vida, daño, cadencia, etc. — por definir).

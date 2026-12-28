@@ -35,6 +35,8 @@ El plan completo de contenido, con su análisis, está en `PLAN_CONTENIDO.md` (p
 
 - [x] **Lanzadora** (oleada 5) — se frena, avisa y tira 2 corredoras cerca del jugador.
 - [x] **Gemelas** (oleada 10) — salen de paredes opuestas; si muere una, la otra se enfurece.
+- [x] **Aviso de atrás** — flechas alrededor de la mira y pasitos en estéreo.
+- [x] **Lanzaqueso visible** — modelo por código con retroceso, arrastre y vaivén. Faltan las otras armas.
 - [ ] **Tímida** — solo avanza cuando no la mirás.
 - [ ] **VIP dorada** — no ataca: cruza de una ratonera a otra y suelta mucho queso si la matás.
 - [ ] **Conga** — fila de ratas; si matás a la primera, el resto acelera.

@@ -36,6 +36,20 @@ export function speckle(color: string, amount = 0.25): Painter {
   };
 }
 
+/** Tablas de madera. */
+export const woodPaint: Painter = (ctx, size) => {
+  speckle("#6b4326")(ctx, size);
+  ctx.fillStyle = "#3a2113";
+  for (let y = 0; y < size; y += 8) ctx.fillRect(0, y, size, 1); // juntas entre tablas
+};
+
+/** Queso con agujeros. */
+export const cheesePaint: Painter = (ctx, size) => {
+  speckle("#ffc93c", 0.1)(ctx, size);
+  ctx.fillStyle = "#c07f12";
+  for (const [x, y, r] of [[7, 8, 4], [22, 6, 3], [15, 19, 5], [27, 23, 3], [5, 27, 3]]) ctx.fillRect(x - r / 2, y - r / 2, r, r);
+};
+
 /** Número pseudoaleatorio fijo (0 a 1) para cada n: el escenario sale siempre igual. */
 export function noise(n: number): number {
   const x = Math.sin(n * 127.1 + 11.7) * 43758.5453;

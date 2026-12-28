@@ -1,6 +1,5 @@
 import type { Scene } from "@babylonjs/core/scene";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
-import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
@@ -8,7 +7,8 @@ import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { ExtrudeShape } from "@babylonjs/core/Meshes/Builders/shapeBuilder";
 import { HOLES, ROOM_HALF, SHELF_DEPTH, SHELF_HEIGHTS, SHELF_THICKNESS, type Hole } from "../data/room";
-import { noise, pixelMaterial, speckle } from "./textures";
+import { extrudeFlat } from "./shapes";
+import { cheesePaint, noise, pixelMaterial, speckle, woodPaint } from "./textures";
 
 // La alacena vista desde el tamaño de una rata: todo es gigante. Las ratas salen de
 // ratoneras en las paredes; los objetos van contra la pared y dejan libre el paso de cada una.
@@ -19,21 +19,13 @@ const HOLE_CLEARANCE = 4; // a menos de esto de una ratonera no se apoya nada en
 
 /** Paredes, estantes y comida. Todo es estático: se fusiona en una malla por material. */
 export function createPantry(scene: Scene): void {
-  const wood = pixelMaterial(scene, "wood", 32, (ctx, size) => {
-    speckle("#6b4326")(ctx, size);
-    ctx.fillStyle = "#3a2113";
-    for (let y = 0; y < size; y += 8) ctx.fillRect(0, y, size, 1); // juntas entre tablas
-  });
+  const wood = pixelMaterial(scene, "wood", 32, woodPaint);
   const wall = pixelMaterial(scene, "wall", 64, (ctx, size) => {
     speckle("#5a3350", 0.15)(ctx, size);
     ctx.fillStyle = "#351b35";
     for (let x = 0; x < size; x += 8) ctx.fillRect(x, 0, 1, size);
   });
-  const cheese = pixelMaterial(scene, "cheese", 32, (ctx, size) => {
-    speckle("#ffc93c", 0.1)(ctx, size);
-    ctx.fillStyle = "#c07f12";
-    for (const [x, y, r] of [[7, 8, 4], [22, 6, 3], [15, 19, 5], [27, 23, 3], [5, 27, 3]]) ctx.fillRect(x - r / 2, y - r / 2, r, r);
-  });
+  const cheese = pixelMaterial(scene, "cheese", 32, cheesePaint);
   const bread = pixelMaterial(scene, "bread", 32, speckle("#e2b878"));
   const cookie = pixelMaterial(scene, "cookie", 32, (ctx, size) => {
     speckle("#b97a3d")(ctx, size);
@@ -188,17 +180,5 @@ function slice(scene: Scene, outline: Outline, size: number, thickness: number):
     const r = Math.min(outline(angle), bite) * size;
     shape.push(new Vector3(dx * r, dy * r, 0));
   }
-  // ExtrudeShape: estira un contorno a lo largo de un camino (como ExtrudeGeometry).
-  const path = [new Vector3(0, 0, -thickness / 2), new Vector3(0, 0, thickness / 2)];
-  const mesh = ExtrudeShape(
-    "item",
-    { shape, path, cap: Mesh.CAP_ALL, sideOrientation: Mesh.DOUBLESIDE },
-    scene,
-  );
-  // ExtrudeShape enrolla la textura en las tapas: la proyectamos de frente para que se vea derecha.
-  const positions = mesh.getVerticesData(VertexBuffer.PositionKind)!;
-  const uvs: number[] = [];
-  for (let i = 0; i < positions.length; i += 3) uvs.push(positions[i] / size / 2 + 0.5, positions[i + 1] / size / 2 + 0.5);
-  mesh.setVerticesData(VertexBuffer.UVKind, uvs);
-  return mesh;
+  return extrudeFlat(scene, shape, thickness, size);
 }

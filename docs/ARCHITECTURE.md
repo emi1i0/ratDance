@@ -14,12 +14,15 @@ src/
     environment.ts   # luz ambiente; arma el escenario y devuelve su animación
     pantry.ts        # paredes, estantes y comida low-poly (estático, fusionado por material)
     disco.ts         # piso de cocina, bola de espejos y focos de colores al ritmo de la música
+    shapes.ts        # contornos extruidos con la textura derecha (comida y armas)
+    weaponModels.ts  # armas low-poly en la mano
     textures.ts      # texturas chicas pintadas por código
   systems/
     PlayerView.ts    # cámara fija en primera persona + pointer lock
     WaveSystem.ts    # qué ratas aparecen, cuándo y dónde
     RatSystem.ts     # sprites de ratas, movimiento hacia el jugador, vida
     WeaponSystem.ts  # disparo y proyectiles, colisión proyectil↔rata
+    WeaponView.ts    # el arma en la mano: retroceso, arrastre y vaivén (solo visual)
     PerkSystem.ts    # perks activos de la partida y sus modificadores
     AudioSystem.ts   # música (intro + loop) + efectos sintetizados
     HitEffects.ts    # chispas en el mundo + hitmarker al impactar
@@ -27,6 +30,7 @@ src/
   ui/
     hud.ts           # overlay HTML/CSS: vida, oleada, queso
     screens.ts       # menú, elección de perk, game over, tienda (HTML)
+    threats.ts       # flechas y pasitos de las ratas fuera de la vista
     settings.ts      # panel de opciones (sensibilidad, volumen) + guardado en localStorage
   data/
     characters.ts    # stats de personajes

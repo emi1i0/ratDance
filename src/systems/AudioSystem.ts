@@ -200,6 +200,21 @@ export class AudioSystem {
     this.play(osc, envelope(ctx, t, 0.3, 0.01, 0.22), t, 0.24);
   }
 
+  /** Pasitos de una rata que se acerca fuera de la vista: dos golpecitos del lado del que viene. */
+  footsteps(pan: number, behind: boolean): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const pitch = (behind ? 420 : 640) * jitter(0.08); // más grave si viene de atrás: el estéreo no lo distingue
+    for (const delay of [0, 0.09]) {
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(pitch, t);
+      osc.frequency.exponentialRampToValueAtTime(pitch * 0.5, t + 0.05);
+      this.play(osc, envelope(ctx, t, 0.45, 0.003, 0.06), t, 0.08, pan);
+    }
+  }
+
   /** Voz de jefa: "windup" sube (está por tirar) y "enrage" es un rugido que cae. */
   bossCue(cue: BossCue): void {
     const ctx = this.ctx;
@@ -220,8 +235,10 @@ export class AudioSystem {
     return gain;
   }
 
-  private play(source: OscillatorNode, env: GainNode, start: number, duration: number): void {
-    source.connect(env).connect(this.sfxBus);
+  private play(source: OscillatorNode, env: GainNode, start: number, duration: number, pan = 0): void {
+    // StereoPanner: reparte el sonido entre izquierda (-1) y derecha (1).
+    const panner = new StereoPannerNode(this.ctx!, { pan });
+    source.connect(env).connect(panner).connect(this.sfxBus);
     source.start(start);
     source.stop(start + duration);
   }

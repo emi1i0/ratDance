@@ -23,6 +23,18 @@ export class PlayerView {
     document.addEventListener("mousemove", (e) => this.look(e));
   }
 
+  /** Ángulo horizontal hasta un punto: 0 = al frente, positivo = derecha, ±π = atrás. */
+  angleTo(x: number, z: number): number {
+    const angle = Math.atan2(x, z) - this.camera.rotation.y;
+    return Math.atan2(Math.sin(angle), Math.cos(angle)); // lo lleva a [-π, π]
+  }
+
+  /** Mitad del ángulo que entra a lo ancho de la pantalla (`fov` es el vertical). */
+  get halfViewAngle(): number {
+    const aspect = this.canvas.clientWidth / this.canvas.clientHeight;
+    return Math.atan(Math.tan(this.camera.fov / 2) * aspect);
+  }
+
   get isLocked(): boolean {
     return document.pointerLockElement === this.canvas;
   }

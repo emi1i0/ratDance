@@ -88,6 +88,35 @@ body {
   to { opacity: 0; transform: scale(1); }
 }
 
+/* Flechas hacia las ratas fuera de la vista. Threats.ts pone el ángulo y la cercanía (0 a 1). */
+#threats {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink)); /* borde, para que se vea sobre cualquier fondo */
+}
+#hud.hidden ~ #threats { display: none; }
+#threats i {
+  position: absolute;
+  width: 56px;
+  height: 30px;
+  margin: -15px 0 0 -28px;
+  background: color-mix(in srgb, #ff4a3d calc(var(--closeness) * 100%), var(--cheese));
+  clip-path: polygon(50% 0, 100% 100%, 50% 65%, 0 100%);
+  /* Gira alrededor de la mira y se aleja del centro: arriba es al frente, abajo es atrás. */
+  transform: rotate(var(--angle)) translateY(-30vh) scale(calc(0.7 + var(--closeness) * 0.7));
+  opacity: 0;
+}
+#threats i.on { opacity: calc(0.7 + var(--closeness) * 0.3); }
+#threats i.boss {
+  background: #ff4a3d;
+  opacity: 1;
+  width: 80px;
+  margin-left: -40px;
+}
+#threats i.boss:not(.on) { opacity: 0; }
+
 /* Bordes rojos al recibir daño; la opacidad la maneja Game.ts. */
 #damage {
   position: fixed;
