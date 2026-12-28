@@ -49,7 +49,8 @@ Cada decisión con su motivo. Si cambia, se actualiza acá.
   (política de autoplay) y se suspende en pausa.
 
 ## Persistencia
-- **`localStorage` con clave versionada** — solo guardamos queso y desbloqueos; no justifica backend.
+- **`localStorage` con clave versionada** — (`ratdance.save.v1`) solo guardamos queso, desbloqueos y
+  selección; no justifica backend. Lo inválido se ignora al cargar.
 - **Opciones en `localStorage` (`ratdance.settings.v1`)** — si el storage falla (modo privado),
   se usan valores por defecto y el juego sigue andando.
 

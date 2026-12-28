@@ -346,6 +346,31 @@ body {
   font-style: normal;
 }
 
+/* Tienda: arriba las armas, abajo los personajes. */
+#overlay[data-kind="shop"] { gap: 18px; }
+#overlay[data-kind="shop"] h1 { font-size: clamp(36px, 5vw, 64px); }
+.balance { color: var(--cheese); }
+.shop {
+  display: grid;
+  grid-template-columns: repeat(3, 270px);
+  gap: 16px;
+}
+.shop button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px;
+  line-height: 1.5;
+}
+.shop strong { font-size: 14px; font-weight: 400; }
+.shop span { font-size: 10px; }
+.shop small { margin-top: auto; font-size: 11px; }
+.shop [aria-pressed="true"] {
+  background: #fff;
+  outline: 3px solid var(--disco-cyan);
+}
+
 .controls {
   font-size: 10px;
   color: var(--rat-pink);

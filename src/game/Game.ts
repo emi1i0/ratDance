@@ -7,12 +7,13 @@ import { WeaponSystem } from "../systems/WeaponSystem";
 import { HitEffects } from "../systems/HitEffects";
 import { AudioSystem } from "../systems/AudioSystem";
 import { DAMAGE_SOUND, GAME_OVER_SOUND, MUSIC } from "../data/audio";
-import { CHARACTERS } from "../data/characters";
+import { CHARACTERS, type CharacterId } from "../data/characters";
 import type { PerkId } from "../data/perks";
 import type { RatType } from "../data/rats";
-import { WEAPONS } from "../data/weapons";
+import { WEAPONS, type WeaponDef, type WeaponId } from "../data/weapons";
+import { Progress } from "../save/progress";
 import { Hud } from "../ui/hud";
-import { endScreen, menuScreen, pauseScreen, perkScreen } from "../ui/screens";
+import { endScreen, menuScreen, pauseScreen, perkScreen, shopScreen } from "../ui/screens";
 import { loadSettings, SettingsPanel } from "../ui/settings";
 
 const DAMAGE_FLASH_OPACITY = 0.6;
@@ -24,8 +25,9 @@ const PERK_CHOICES = 3;
 
 // "menu" es la pantalla inicial. Sin mouse capturado no corre la simulación ("paused").
 // "perkChoice": entre oleadas, simulación congelada y mouse libre para elegir.
+// "shop": tienda, se entra desde el menú o el fin de partida.
 // "gameOver" cubre el fin de la partida, tanto si moriste como si ganaste.
-type State = "menu" | "paused" | "playing" | "perkChoice" | "gameOver";
+type State = "menu" | "shop" | "paused" | "playing" | "perkChoice" | "gameOver";
 
 export interface GameUI {
   overlay: HTMLElement;
@@ -38,8 +40,8 @@ export interface GameUI {
 /** Dueño de los sistemas y de la máquina de estados. */
 export class Game {
   private state: State = "menu";
-  private character = CHARACTERS.placeholder;
-  private health = this.character.maxHealth;
+  private progress = new Progress();
+  private health = CHARACTERS[this.progress.character].maxHealth;
   private survived = 0; // segundos
   private kills = 0;
   private money = 0; // queso ganado en esta partida
@@ -86,7 +88,7 @@ export class Game {
       scene,
       this.player,
       this.rats,
-      WEAPONS.placeholder,
+      this.baseWeapon,
       canvas,
       () => this.audio.shoot(),
       (point, killed) => {
@@ -125,7 +127,13 @@ export class Game {
   }
 
   private get maxHealth(): number {
-    return this.character.maxHealth + this.perks.total("maxHealth");
+    return CHARACTERS[this.progress.character].maxHealth + this.perks.total("maxHealth");
+  }
+
+  /** Arma elegida con la cadencia del personaje, antes de los perks. */
+  private get baseWeapon(): WeaponDef {
+    const weapon = WEAPONS[this.progress.weapon];
+    return { ...weapon, fireRate: weapon.fireRate * CHARACTERS[this.progress.character].fireRate };
   }
 
   private onRatKilled(type: RatType): void {
@@ -149,7 +157,7 @@ export class Game {
     const previousMax = this.maxHealth;
     this.perks.take(id);
     this.health += this.maxHealth - previousMax; // la vida máxima nueva viene llena
-    this.weapons.weapon = this.perks.applyToWeapon(WEAPONS.placeholder);
+    this.weapons.weapon = this.perks.applyToWeapon(this.baseWeapon);
     // Queda en pausa hasta recapturar el mouse; si el navegador lo rechaza, se ve la pantalla de pausa.
     this.state = "paused";
     this.ui.overlay.querySelectorAll("button").forEach((b) => (b.disabled = true));
@@ -171,8 +179,8 @@ export class Game {
     if (locked) {
       // El HUD se muestra antes de arrancar: el cartel de la oleada 1 se anima dentro de él.
       this.ui.hud.classList.remove("hidden");
-      // Desde el menú o el fin de partida arranca una partida nueva; desde la pausa, sigue.
-      if (this.state === "menu" || this.state === "gameOver") this.startRun();
+      // Desde la pausa la partida sigue; desde cualquier otra pantalla arranca una nueva.
+      if (this.state !== "paused") this.startRun();
       this.state = "playing";
       this.audio.resume();
       this.ui.overlay.classList.add("hidden");
@@ -188,10 +196,11 @@ export class Game {
     this.state = "gameOver";
     document.exitPointerLock();
     if (!won) this.audio.gameOver(); // música ahogada + "trombón triste" con el sonido de game over
+    this.progress.earn(this.money);
     const seconds = Math.floor(this.survived);
     this.showOverlay(
       won ? "victory" : "gameOver",
-      endScreen(won, { wave: this.waves.wave, seconds, kills: this.kills, money: this.money }),
+      endScreen(won, { wave: this.waves.wave, seconds, kills: this.kills, money: this.money, total: this.progress.cheese }),
     );
     this.enableButtonsSoon();
   }
@@ -202,7 +211,13 @@ export class Game {
     this.ui.overlay.querySelector("button")?.focus();
   }
 
-  /** Clicks en el overlay: botones de menú, pausa y fin de partida. */
+  private showShop(): void {
+    this.state = "shop";
+    this.showOverlay("shop", shopScreen(this.progress));
+    this.ui.overlay.querySelector<HTMLElement>('[data-action="play"]')?.focus();
+  }
+
+  /** Clicks en el overlay: botones de todas las pantallas. */
   private onOverlayClick(e: MouseEvent): void {
     const button = (e.target as HTMLElement).closest("button");
     const action = button?.dataset.action;
@@ -214,7 +229,17 @@ export class Game {
       this.choosePerk(button!.dataset.perk as PerkId);
     } else if (action === "options") {
       this.showOptions(true);
+    } else if (action === "shop") {
+      this.clearRun(); // si viene del fin de partida, no deja ratas de fondo
+      this.showShop();
+    } else if (action === "weapon" || action === "character") {
+      const id = button!.dataset.id!;
+      if (action === "weapon") this.progress.pickWeapon(id as WeaponId);
+      else this.progress.pickCharacter(id as CharacterId);
+      this.showShop();
+      this.ui.overlay.querySelector<HTMLElement>(`[data-id="${id}"]`)?.focus(); // se redibujó: recupera el foco
     } else if (action === "menu") {
+      if (this.state === "paused") this.progress.earn(this.money); // abandonar también guarda el queso
       this.clearRun(); // limpia la escena de fondo sin arrancar oleadas
       this.showMenu();
     }
@@ -231,7 +256,7 @@ export class Game {
   private clearRun(): void {
     this.audio.unmask();
     this.perks.clear();
-    this.weapons.weapon = WEAPONS.placeholder;
+    this.weapons.weapon = this.baseWeapon;
     this.health = this.maxHealth;
     this.survived = 0;
     this.kills = 0;
@@ -247,12 +272,12 @@ export class Game {
     this.waves.start();
   }
 
-  private showOverlay(kind: "menu" | "pause" | "perks" | "gameOver" | "victory", html: string): void {
+  private showOverlay(kind: "menu" | "shop" | "pause" | "perks" | "gameOver" | "victory", html: string): void {
     this.ui.overlay.dataset.kind = kind; // el CSS cambia el estilo según el tipo
     this.ui.overlay.innerHTML = html;
     this.ui.overlay.classList.remove("hidden");
-    // En el menú no hay partida: el HUD se oculta para no mostrar valores viejos.
-    this.ui.hud.classList.toggle("hidden", kind === "menu");
+    // En el menú y la tienda no hay partida: el HUD se oculta para no mostrar valores viejos.
+    this.ui.hud.classList.toggle("hidden", kind === "menu" || kind === "shop");
     this.showOptions(false);
   }
 }

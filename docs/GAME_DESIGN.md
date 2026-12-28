@@ -33,11 +33,12 @@ Nivel por defecto (ajustable): **10 oleadas, boss en la 5 y en la 10**. Partidas
 ### Personajes
 - Varios, cada uno con atributos distintos (vida, daño, cadencia, etc. — por definir).
 - Son datos (stats + nombre). En primera persona no se ven; lo visual queda para después.
-- Por ahora: **un personaje placeholder**.
+- Por ahora, tres placeholder: Cocinero (base), Patovica (más vida, menos cadencia) y DJ (al revés).
 
 ### Armas
 - Varias, disparan **proyectiles** (no hitscan) porque algunas tendrán mecánicas dinámicas.
-- Detalle de cada arma: **pendiente hasta nuevo aviso**. Por ahora: **un arma placeholder**.
+- Por ahora, tres placeholder: Lanzaqueso (base), Escopeta de Migas (abanico) y Ballesta de
+  Escarbadientes (mucho daño, lenta). Las definitivas están pendientes.
 
 ### Ratas
 - Aparecen alrededor del jugador (360°) y caminan directo hacia él.
@@ -55,7 +56,8 @@ Nivel por defecto (ajustable): **10 oleadas, boss en la 5 y en la 10**. Partidas
 
 ### Meta-progresión
 - La moneda del juego es el **queso** (ícono: cuña de queso). Cada rata muerta da queso.
-- Lo único que persiste entre partidas es el **queso**.
+- Entre partidas persisten el **queso**, lo desbloqueado y lo elegido.
+- El queso se guarda al morir, al ganar o al abandonar desde la pausa (no si se cierra la pestaña).
 - El queso compra personajes y armas nuevos.
 
 ## Estilo

@@ -18,8 +18,8 @@ Cada hito termina en algo jugable/visible en el navegador. Se trabaja de a uno.
 - [x] **8. Perks** — al terminar cada oleada, elegir 1 de 3 perks; se pierden al morir.
   Primera tanda de 6 perks simples con 3 niveles; el resto del catálogo está en `posibles_perks.md`.
   Incluye disparo automático al mantener el click y vida/daño en escala ×10.
-- [ ] **9. Meta-progresión** — queso persistente en `localStorage`, tienda y selección de
-  personaje/arma (placeholders).
+- [x] **9. Meta-progresión** — queso persistente en `localStorage`, tienda y selección de
+  personaje/arma (3 y 3, valores placeholder).
 - [x] **10. Sprite del meme** — spritesheet real de la rata bailando, fiel al GIF.
 - [ ] **11. Look PS1 + alacena discoteca** — baja resolución, props low-poly (queso, comida
   mordida), luces de colores que cambian.

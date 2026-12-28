@@ -33,7 +33,7 @@ src/
     waves.ts         # composición de cada oleada
     audio.ts         # archivos de audio y sus marcas (loop de la música, tramo útil de cada efecto)
   save/
-    storage.ts       # queso y desbloqueos en localStorage (con versión)
+    progress.ts      # queso, desbloqueos y selección en localStorage (con versión)
   assets/            # spritesheets, texturas, audio (importados desde el código → URL con hash)
 tools/               # scripts locales de preparación de assets (no forman parte del juego)
 ```
@@ -74,12 +74,15 @@ Boot ──► Menu ──► Playing ◄──► Paused
 Implementación: un `state` string en `Game` + un `switch` en `update` y en las transiciones.
 Sin clases por estado hasta que haga falta.
 
-**Estado actual (hito 8):** existen `menu` (pantalla inicial: "Jugar" y "Opciones"; sin HUD),
+**Estado actual (hito 9):** existen `menu` (pantalla inicial: "Jugar" y "Opciones"; sin HUD),
 `paused` ("Seguir", "Opciones" y "Menú"; Opciones es un panel que tapa el menú y vuelve con
 "Volver"), `playing` y `gameOver` (cubre derrota y victoria; botones "Reintentar" y "Menú").
 "Menú" solo limpia la escena (`clearRun`); la partida arranca (`startRun`, oleada 1 con su
 cartel) al capturar el mouse desde `menu` o `gameOver`. Ratas, oleadas, arma y personaje ya salen
 de `src/data/` (valores placeholder).
+
+`shop` se abre desde el menú o el fin de partida: comprar también elige. `Progress` guarda el queso,
+los desbloqueos y la selección; `Game` arma los stats base con el arma y el personaje elegidos.
 
 `perkChoice` se activa al limpiar una oleada: suelta el mouse y congela la simulación. Al elegir,
 arranca la oleada siguiente cuando se recaptura el mouse (si el navegador lo rechaza, queda en

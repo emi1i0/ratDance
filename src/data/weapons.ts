@@ -2,6 +2,8 @@
 
 export interface WeaponDef {
   name: string;
+  text: string; // descripción corta para la tienda
+  price: number; // en queso; 0 = disponible desde el principio
   damage: number; // vida que saca cada impacto (misma unidad que RatType.health)
   fireRate: number; // disparos por segundo con el botón apretado
   projectiles: number; // proyectiles por disparo (más de uno sale en abanico)
@@ -10,16 +12,42 @@ export interface WeaponDef {
   projectileDiameter: number;
 }
 
-export type WeaponId = "placeholder";
+export type WeaponId = "cheeseGun" | "crumbShotgun" | "toothpickCrossbow";
+
+export const DEFAULT_WEAPON: WeaponId = "cheeseGun";
 
 export const WEAPONS: Record<WeaponId, WeaponDef> = {
-  placeholder: {
-    name: "Placeholder",
+  cheeseGun: {
+    name: "Lanzaqueso",
+    text: "Rápida y pareja",
+    price: 0,
     damage: 10,
     fireRate: 5,
     projectiles: 1,
     projectileSpeed: 30,
     projectileLifetime: 2,
     projectileDiameter: 0.15,
+  },
+  crumbShotgun: {
+    name: "Escopeta de Migas",
+    text: "4 tiros en abanico, lenta",
+    price: 150,
+    damage: 10,
+    fireRate: 2,
+    projectiles: 4,
+    projectileSpeed: 25,
+    projectileLifetime: 2,
+    projectileDiameter: 0.12,
+  },
+  toothpickCrossbow: {
+    name: "Ballesta de Escarbadientes",
+    text: "Mucho daño, muy lenta",
+    price: 300,
+    damage: 40,
+    fireRate: 1.5,
+    projectiles: 1,
+    projectileSpeed: 60,
+    projectileLifetime: 1,
+    projectileDiameter: 0.1,
   },
 };
