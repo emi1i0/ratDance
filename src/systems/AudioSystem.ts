@@ -177,6 +177,11 @@ export class AudioSystem {
     else this.sweep("triangle", 1100 * jitter(0.08), 520, 0.05, 0.5); // "toc" de madera
   }
 
+  /** Campanita aguda de impacto crítico, encima del sonido normal. */
+  critical(): void {
+    this.sweep("triangle", 1900, 2500, 0.12, 0.3);
+  }
+
   /** "Tuang" de elástico: nota que baja mientras tiembla cada vez menos. */
   private twang(): void {
     const ctx = this.ctx;

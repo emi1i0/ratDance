@@ -7,6 +7,9 @@ export interface PerkModifiers {
   projectileSpeed: number; // fracción que se suma a la velocidad del proyectil
   maxHealth: number; // puntos de vida extra
   projectiles: number; // proyectiles extra por disparo
+  extraDamage: number; // daño de cada proyectil extra, como fracción del daño del arma
+  spread: number; // fracción que se suma a la dispersión (-0.2 = 20% más cerrado)
+  critChance: number; // probabilidad (0 a 1) de impacto crítico
   healChance: number; // probabilidad (0 a 1) de curarse al matar
   healAmount: number; // puntos que cura
 }
@@ -19,10 +22,11 @@ export interface PerkLevel {
 export interface PerkDef {
   name: string;
   flavor: string;
+  needsFan?: boolean; // solo se ofrece si el arma tira más de un proyectil
   levels: PerkLevel[];
 }
 
-export type PerkId = "cheddar" | "hihat" | "spices" | "cup" | "volley" | "munchies";
+export type PerkId = "cheddar" | "hihat" | "spices" | "cup" | "volley" | "munchies" | "grater";
 
 export const PERKS: Record<PerkId, PerkDef> = {
   cheddar: {
@@ -65,9 +69,9 @@ export const PERKS: Record<PerkId, PerkDef> = {
     name: "Salva de Boliche",
     flavor: "Para los que disparan primero y apuntan después.",
     levels: [
-      { text: "+1 proyectil, -15% de daño", mods: { projectiles: 1, damage: -0.15 } },
-      { text: "+2 proyectiles, -10% de daño", mods: { projectiles: 2, damage: -0.1 } },
-      { text: "+3 proyectiles", mods: { projectiles: 3 } },
+      { text: "+1 proyectil al 30% de daño", mods: { projectiles: 1, extraDamage: 0.3 } },
+      { text: "+2 proyectiles al 30% de daño", mods: { projectiles: 2, extraDamage: 0.3 } },
+      { text: "+3 proyectiles al 30% de daño", mods: { projectiles: 3, extraDamage: 0.3 } },
     ],
   },
   munchies: {
@@ -77,6 +81,16 @@ export const PERKS: Record<PerkId, PerkDef> = {
       { text: "8% de curar 3 al matar", mods: { healChance: 0.08, healAmount: 3 } },
       { text: "14% de curar 5 al matar", mods: { healChance: 0.14, healAmount: 5 } },
       { text: "20% de curar 7 al matar", mods: { healChance: 0.2, healAmount: 7 } },
+    ],
+  },
+  grater: {
+    name: "Rallador de Precisión",
+    flavor: "Cortado en láminas perfectas.",
+    needsFan: true,
+    levels: [
+      { text: "Abanico 25% más cerrado, 10% de crítico", mods: { spread: -0.25, critChance: 0.1 } },
+      { text: "Abanico 50% más cerrado, 20% de crítico", mods: { spread: -0.5, critChance: 0.2 } },
+      { text: "Abanico 70% más cerrado, 30% de crítico", mods: { spread: -0.7, critChance: 0.3 } },
     ],
   },
 };

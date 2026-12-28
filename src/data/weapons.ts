@@ -13,6 +13,10 @@ export interface WeaponDef {
   spread: number; // radianes entre proyectiles vecinos del abanico (también con Salva de Boliche)
   projectileSpeed: number; // unidades por segundo
   projectileLifetime: number; // segundos
+  // Solo los dan los perks (ver PerkSystem.applyToWeapon):
+  extraProjectiles?: number; // tiros de más, a los costados de los propios del arma
+  extraDamage?: number; // daño de cada tiro de más
+  critChance?: number; // probabilidad (0 a 1) de que un impacto sea crítico
   projectile: ProjectileId; // cómo se ve lo que tira
   // Cómo se ve en la mano; sin esto no se ve. `muzzle` es la punta del caño relativa a la cámara.
   view?: {

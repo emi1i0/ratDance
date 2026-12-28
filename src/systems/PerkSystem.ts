@@ -11,13 +11,19 @@ export interface PerkChoice {
 export class PerkSystem {
   private levels = new Map<PerkId, number>();
 
-  /** Hasta `count` perks distintos al azar, sin los que ya están al máximo. */
-  roll(count: number): PerkChoice[] {
-    const available = (Object.keys(PERKS) as PerkId[])
+  /** Los que se pueden ofrecer: sin los que ya están al máximo ni los que no le sirven al arma. */
+  available(weapon: WeaponDef): PerkChoice[] {
+    const projectiles = weapon.projectiles + (weapon.extraProjectiles ?? 0);
+    return (Object.keys(PERKS) as PerkId[])
       .map((id) => ({ id, level: (this.levels.get(id) ?? 0) + 1 }))
-      .filter(({ id, level }) => level <= PERKS[id].levels.length);
-    shuffle(available);
-    return available.slice(0, count);
+      .filter(({ id, level }) => level <= PERKS[id].levels.length && (projectiles > 1 || !PERKS[id].needsFan));
+  }
+
+  /** Hasta `count` perks distintos al azar. */
+  roll(count: number, weapon: WeaponDef): PerkChoice[] {
+    const choices = this.available(weapon);
+    shuffle(choices);
+    return choices.slice(0, count);
   }
 
   /** Suma un nivel del perk. */
@@ -34,12 +40,16 @@ export class PerkSystem {
 
   /** Stats del arma con los perks aplicados. */
   applyToWeapon(base: WeaponDef): WeaponDef {
+    const damage = base.damage * (1 + this.total("damage"));
     return {
       ...base,
-      damage: base.damage * (1 + this.total("damage")),
+      damage,
       fireRate: base.fireRate * (1 + this.total("fireRate")),
       projectileSpeed: base.projectileSpeed * (1 + this.total("projectileSpeed")),
-      projectiles: base.projectiles + this.total("projectiles"),
+      spread: base.spread * (1 + this.total("spread")),
+      extraProjectiles: this.total("projectiles"),
+      extraDamage: damage * this.total("extraDamage"),
+      critChance: this.total("critChance"),
     };
   }
 }

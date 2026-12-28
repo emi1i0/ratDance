@@ -102,9 +102,10 @@ export class Game {
         this.audio.shoot(this.weapons.weapon.projectile);
         this.weaponView.kick();
       },
-      (point, killed) => {
+      (point, killed, critical) => {
         const { projectile } = this.weapons.weapon;
-        this.effects.hit(point, killed, projectile);
+        this.effects.hit(point, killed, projectile, critical);
+        if (critical) this.audio.critical();
         if (!killed) this.audio.hit(projectile); // si murió, suena el chillido de onRatKilled
       },
     );
@@ -153,7 +154,7 @@ export class Game {
   private offerPerks(): void {
     this.state = "perkChoice"; // antes de soltar el mouse, para que onLockChange no lo tome como pausa
     document.exitPointerLock();
-    this.showOverlay("perks", perkScreen(this.run.perks.roll(PERK_CHOICES)));
+    this.showOverlay("perks", perkScreen(this.run.perks.roll(PERK_CHOICES, this.run.weapon)));
     this.enableButtonsSoon();
   }
 

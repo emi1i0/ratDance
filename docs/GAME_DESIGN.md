@@ -57,8 +57,11 @@ Nivel por defecto (ajustable): **10 oleadas, boss en la 5 y en la 10**. Partidas
 - Se eligen durante la partida y se mejoran de forma incremental.
 - Cada 2 oleadas (tras la 2, 4, 6 y 8) se elige 1 de 3 al azar; cada perk tiene 3 niveles.
 - Implementados: Cheddar Caliente, Golpe de Hi-Hat, Especias de Frasco, Vaso Descartable Extra,
-  Salva de Boliche y Bajón de Medianoche (cura directo, sin migaja). Todos salen con la misma
+  Salva de Boliche, Bajón de Medianoche (cura directo, sin migaja) y Rallador de Precisión. Todos salen con la misma
   probabilidad: todavía no hay rareza.
+- **Salva:** los tiros de más pegan el 30%; los propios del arma no pierden daño.
+- **Rallador:** cierra el abanico y da críticos (×1,8, X amarilla y campanita). Solo se ofrece si el arma
+  tira más de un proyectil, de fábrica o por Salva.
 - Se pierden al morir.
 
 ### Meta-progresión

@@ -10,6 +10,7 @@ import { feetHeight, hitHeight, hitRadius, type Rat, type RatSystem } from "./Ra
 const CLICK_BUFFER = 0.08; // segundos
 const MUZZLE_OFFSET = 0.5; // distancia delante de la cámara donde nace el proyectil
 
+const CRIT_MULTIPLIER = 1.8;
 const MUZZLE_BLEND_TIME = 0.15; // segundos que tarda el dibujo en juntarse con el recorrido real
 
 interface Projectile {
@@ -38,7 +39,7 @@ export class WeaponSystem {
     canvas: HTMLCanvasElement,
     private muzzle: () => Vector3 | null, // punta del caño, si el arma se ve
     private onShoot: () => void,
-    private onHit: (point: Vector3, killed: boolean) => void,
+    private onHit: (point: Vector3, killed: boolean, critical: boolean) => void,
   ) {
     // El primer click solo captura el mouse; se dispara recién con el mouse capturado.
     canvas.addEventListener("mousedown", (e) => {
@@ -74,8 +75,9 @@ export class WeaponSystem {
         if (h && (!hit || h.t < hit.t)) hit = { rat, ...h };
       }
       if (hit) {
-        const killed = this.rats.damage(hit.rat, p.damage);
-        this.onHit(hit.point, killed);
+        const critical = Math.random() < (this.weapon.critChance ?? 0);
+        const killed = this.rats.damage(hit.rat, p.damage * (critical ? CRIT_MULTIPLIER : 1));
+        this.onHit(hit.point, killed, critical);
       }
       if (hit || p.age > this.weapon.projectileLifetime || p.position.y < 0) this.remove(i);
     }
@@ -102,15 +104,17 @@ export class WeaponSystem {
     // getDirection: convierte un eje local a mundo. En Babylon "adelante" es +Z (mano izquierda).
     const forward = camera.getDirection(Vector3.Forward());
     const right = camera.getDirection(Vector3.Right());
-    for (let i = 0; i < this.weapon.projectiles; i++) {
+    const { projectiles, damage, spread, extraProjectiles = 0, extraDamage = 0 } = this.weapon;
+    for (let i = 0; i < projectiles + extraProjectiles; i++) {
       // El primero va siempre a la mira; los demás se abren alternando lados: 0, +1, -1, +2...
-      const angle = Math.ceil(i / 2) * (i % 2 === 1 ? 1 : -1) * this.weapon.spread;
-      this.launch(forward.scale(Math.cos(angle)).addInPlace(right.scale(Math.sin(angle))));
+      const angle = Math.ceil(i / 2) * (i % 2 === 1 ? 1 : -1) * spread;
+      const direction = forward.scale(Math.cos(angle)).addInPlace(right.scale(Math.sin(angle)));
+      this.launch(direction, i < projectiles ? damage : extraDamage); // los de más quedan en las puntas
     }
   }
 
-  private launch(direction: Vector3): void {
-    const { damage, projectileSpeed, projectile } = this.weapon;
+  private launch(direction: Vector3, damage: number): void {
+    const { projectileSpeed, projectile } = this.weapon;
     const mesh = createProjectile(this.scene, projectile);
     // La bala real sale del centro de la cámara, así pega justo en la mira; el dibujo sale del caño.
     const position = this.player.camera.position.add(direction.scale(MUZZLE_OFFSET));

@@ -24,7 +24,7 @@ export class HitEffects {
 
   constructor(private scene: Scene, private hitmarker: HTMLElement) {}
 
-  hit(position: Vector3, killed: boolean, projectile: ProjectileId): void {
+  hit(position: Vector3, killed: boolean, projectile: ProjectileId, critical: boolean): void {
     const count = killed ? CHIP_COUNT_KILL : CHIP_COUNT_HIT;
     for (let i = 0; i < count; i++) {
       const mesh = createProjectile(this.scene, projectile);
@@ -38,6 +38,7 @@ export class HitEffects {
       this.chips.push({ mesh, velocity: dir.scale(speed), size, age: 0 });
     }
 
+    this.hitmarker.classList.toggle("critical", critical);
     // Reiniciar la animación CSS: sacar la clase, forzar reflow y volver a ponerla.
     this.hitmarker.classList.remove("show");
     void this.hitmarker.offsetWidth;

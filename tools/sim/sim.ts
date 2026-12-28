@@ -81,7 +81,9 @@ function play({ weapon, character, perks, skill, seed }: SimOptions, scene: Scen
     () => {},
     () => {
       if (waves.wave % PERK_EVERY === 0) {
-        const id = wanted.shift() ?? run.perks.roll(PERK_CHOICES)[0]?.id;
+        const offered = run.perks.available(run.weapon).map((perk) => perk.id);
+        const next = wanted.findIndex((id) => offered.includes(id)); // el Rallador, por ejemplo, puede no estar aún
+        const id = next >= 0 ? wanted.splice(next, 1)[0] : run.perks.roll(PERK_CHOICES, run.weapon)[0]?.id;
         if (id) run.takePerk(id);
         weapons.weapon = run.weapon;
       }

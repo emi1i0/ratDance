@@ -204,7 +204,8 @@ Opinión sobre lo anterior, para decidir. Tampoco es definitivo.
 - **Escopeta contra las gemelas (decidido con el usuario):** no se sube el arma base, se resuelve con
   perks. Candidato: **Rallador de Precisión** (ya está en `posibles_perks.md`), que cierra el abanico y suma
   críticos. Ahora es posible porque la dispersión es un dato de cada arma. Solo ofrecerlo si el arma tira
-  más de un proyectil; si no, la mitad del perk no hace nada.
+  más de un proyectil; si no, la mitad del perk no hace nada. **Hecho**, con números más altos que los del
+  catálogo (medidos con `npm run sim`), y se bajó Salva: era muy superior a todo lo demás.
 
 ## Tienda
 - **Tragos:** es lo mejor de la sección, un gasto que nunca se termina.
