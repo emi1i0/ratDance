@@ -6,7 +6,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import type { WeaponDef } from "../data/weapons";
 import type { PlayerView } from "./PlayerView";
-import { hitHeight, hitRadius, type Rat, type RatSystem } from "./RatSystem";
+import { feetHeight, hitHeight, hitRadius, type Rat, type RatSystem } from "./RatSystem";
 
 const FAN_ANGLE = 0.06; // radianes entre proyectiles vecinos del abanico
 // Un click corto durante la espera se ignora, salvo que falte menos que esto (apenas adelantado).
@@ -137,6 +137,7 @@ function segmentHit(from: Vector3, to: Vector3, rat: Rat): { point: Vector3; t: 
   const closest = Vector3.Lerp(from, to, t);
 
   const horizontal = Math.hypot(closest.x - ratPos.x, closest.z - ratPos.z);
-  const inside = horizontal <= hitRadius(rat) && closest.y >= 0 && closest.y <= hitHeight(rat);
+  const height = closest.y - feetHeight(rat);
+  const inside = horizontal <= hitRadius(rat) && height >= 0 && height <= hitHeight(rat);
   return inside ? { point: closest, t } : null;
 }

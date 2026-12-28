@@ -11,7 +11,10 @@ src/
     Game.ts          # dueño de los sistemas, máquina de estados, update(dt) por frame
     events.ts        # bus de eventos tipado y mínimo
   scene/
-    environment.ts   # piso, alacena, props, luces (incluye luces de discoteca)
+    environment.ts   # luz ambiente; arma el escenario y devuelve su animación
+    pantry.ts        # paredes, estantes y comida low-poly (estático, fusionado por material)
+    disco.ts         # piso de cocina, bola de espejos y focos de colores al ritmo de la música
+    textures.ts      # texturas chicas pintadas por código
   systems/
     PlayerView.ts    # cámara fija en primera persona + pointer lock
     WaveSystem.ts    # qué ratas aparecen, cuándo y dónde
@@ -30,6 +33,7 @@ src/
     weapons.ts       # stats de armas
     rats.ts          # tipos de rata (color, tamaño, vida, velocidad, daño, recompensa)
     perks.ts         # definiciones de perks
+    room.ts          # tamaño de la alacena y ratoneras (las usan el escenario y las ratas)
     waves.ts         # composición de cada oleada
     audio.ts         # archivos de audio y sus marcas (loop de la música, tramo útil de cada efecto)
   save/

@@ -21,8 +21,8 @@ Cada hito termina en algo jugable/visible en el navegador. Se trabaja de a uno.
 - [x] **9. Meta-progresión** — queso persistente en `localStorage`, tienda y selección de
   personaje/arma (3 y 3, valores placeholder).
 - [x] **10. Sprite del meme** — spritesheet real de la rata bailando, fiel al GIF.
-- [ ] **11. Look PS1 + alacena discoteca** — baja resolución, props low-poly (queso, comida
-  mordida), luces de colores que cambian.
+- [x] **11. Look PS1 + alacena discoteca** — baja resolución, props low-poly (queso, comida
+  mordida), luces de colores que cambian. Las ratas salen de ratoneras en las paredes.
 
 Extras hechos fuera del plan:
 - [x] Menú de opciones en inicio/pausa: sensibilidad del mouse (se guarda en el navegador).

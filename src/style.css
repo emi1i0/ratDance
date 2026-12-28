@@ -39,6 +39,7 @@ body {
   height: 100%;
   display: block;
   outline: none;
+  image-rendering: pixelated; /* agranda la imagen de baja resolución sin suavizar */
 }
 
 /* ---------- Mira y hitmarker ---------- */

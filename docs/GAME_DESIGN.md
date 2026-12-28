@@ -41,7 +41,9 @@ Nivel por defecto (ajustable): **10 oleadas, boss en la 5 y en la 10**. Partidas
   Escarbadientes (mucho daño, lenta). Las definitivas están pendientes.
 
 ### Ratas
-- Aparecen alrededor del jugador (360°) y caminan directo hacia él.
+- Salen de 12 ratoneras (3 por pared, 360°) y caminan hacia el jugador; cada una frena en su propio
+  punto alrededor de él. Las jefas solo salen por la ratonera grande del centro de cada pared.
+- Las corredoras no usan ratoneras: se asoman a un estante y saltan. Se les puede pegar en el aire.
 - Varios tipos con atributos distintos (vida, velocidad, daño, recompensa — por definir).
 - **Todas usan el mismo sprite animado**; se diferencian por color (tinte) y tamaño.
 - **Bosses**: ratas especiales (más grandes, más vida); comportamiento por definir.

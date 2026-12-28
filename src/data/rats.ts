@@ -12,13 +12,23 @@ export interface RatType {
   damagePerSecond: number;
   reward: number; // queso al morir
   boss?: boolean;
+  leaps?: boolean; // salta desde un estante en vez de salir de una ratonera
 }
 
 export type RatTypeId = "common" | "runner" | "chonk" | "boss";
 
 export const RAT_TYPES: Record<RatTypeId, RatType> = {
   common: { name: "Común", tint: [1, 1, 1], size: 2, health: 8, speed: 3, damagePerSecond: 10, reward: 1 },
-  runner: { name: "Corredora", tint: [1, 0.55, 0.8], size: 1.5, health: 8, speed: 5.5, damagePerSecond: 6, reward: 2 },
+  runner: {
+    name: "Corredora",
+    tint: [1, 0.55, 0.8],
+    size: 1.5,
+    health: 8,
+    speed: 5.5,
+    damagePerSecond: 6,
+    reward: 2,
+    leaps: true,
+  },
   chonk: { name: "Gordita", tint: [0.6, 1, 0.45], size: 2.8, health: 34, speed: 1.8, damagePerSecond: 20, reward: 4 },
   boss: {
     name: "Jefa",

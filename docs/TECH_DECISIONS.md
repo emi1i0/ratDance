@@ -21,9 +21,15 @@ Cada decisión con su motivo. Si cambia, se actualiza acá.
 - **Spritesheet generado con `tools/gif_to_spritesheet.py` (Python + Pillow)** — conversión
   reproducible que además limpia el chroma key verde que trae el GIF; celdas de 128 px
   (suficiente para el look PS1 y textura de 1664², liviana).
+- **Contraste de las ratas** — borde claro agregado al spritesheet con `tools/add_outline.py`, sprite
+  aclarado (`BRIGHTNESS`) y piso algo apagado: las ratas son lo más claro de la escena.
 - **Tinte y tamaño por sprite** — `sprite.color` y `sprite.size` dan variedad de ratas con un solo asset.
 - **Look PS1 por render a baja resolución** — `engine.setHardwareScalingLevel(n)` + texturas
-  con filtrado `NEAREST`; auténtico y prácticamente gratis.
+  con filtrado `NEAREST`; auténtico y prácticamente gratis. Se dibuja a 360 líneas (`RENDER_HEIGHT`
+  en `main.ts`) y el CSS lo agranda con `image-rendering: pixelated`.
+- **Escenario generado por código** — geometría simple y texturas pintadas en un canvas: sin assets
+  que descargar. Los props van contra las paredes, fuera del camino de las ratas.
+- **Luces sin destellos** — los focos cambian de color de forma gradual y el piso es fijo; con `prefers-reduced-motion` la discoteca queda quieta.
 - **Proyectiles y chispas se crean y destruyen por uso** — lo más simple; con la cantidad
   actual no se nota. Si el disparo automático o los perks (abanico, explosiones) lo hacen
   pesar, se pasa a un pool.

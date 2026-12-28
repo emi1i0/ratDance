@@ -14,6 +14,7 @@ FPS estacionario de oleadas para navegador: ratas bailarinas (meme) atacan desde
 - `npm run preview` — servir el build
 - `npm run typecheck` — solo chequeo de tipos
 - `python tools/gif_to_spritesheet.py <in.gif> <out.png> [celda]` — GIF → spritesheet (requiere Pillow; herramienta local, no del juego)
+- `python tools/add_outline.py <in.png> <out.png> [celda]` — borde claro del spritesheet; correr una vez después del anterior
 
 ## Reglas
 - No agregar dependencias sin preguntar al usuario.
