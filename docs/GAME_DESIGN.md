@@ -15,7 +15,7 @@ punto de ser molesto.
 ## Loop
 1. **Menú / tienda** → elegir personaje y arma (desbloqueados con queso).
 2. **Partida** → oleadas de ratas; matar ratas da queso.
-3. **Entre oleadas** → elegir un perk (mejora incremental, dura solo esa partida).
+3. **Cada 2 oleadas** → elegir un perk (mejora incremental, dura solo esa partida).
 4. **Boss** en oleadas clave.
 5. **Muerte o victoria** → se pierden los perks, se conserva el queso ganado.
 6. Volver a 1.
@@ -48,7 +48,7 @@ Nivel por defecto (ajustable): **10 oleadas, boss en la 5 y en la 10**. Partidas
 
 ### Perks
 - Se eligen durante la partida y se mejoran de forma incremental.
-- Al limpiar cada oleada (menos la última) se elige 1 de 3 al azar; cada perk tiene 3 niveles.
+- Cada 2 oleadas (tras la 2, 4, 6 y 8) se elige 1 de 3 al azar; cada perk tiene 3 niveles.
 - Implementados: Cheddar Caliente, Golpe de Hi-Hat, Especias de Frasco, Vaso Descartable Extra,
   Salva de Boliche y Bajón de Medianoche (cura directo, sin migaja). Todos salen con la misma
   probabilidad: todavía no hay rareza.

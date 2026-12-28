@@ -15,7 +15,7 @@ Cada hito termina en algo jugable/visible en el navegador. Se trabaja de a uno.
   tamaño y stats; boss en oleadas 5 y 10; victoria al final.
 - [x] **7. Audio** — música del meme en loop (intro + loop sin cortes), disparo, impacto y
   chillido al morir sintetizados; volumen en Opciones.
-- [x] **8. Perks** — al terminar cada oleada, elegir 1 de 3 perks; se pierden al morir.
+- [x] **8. Perks** — cada 2 oleadas, elegir 1 de 3 perks; se pierden al morir.
   Primera tanda de 6 perks simples con 3 niveles; el resto del catálogo está en `posibles_perks.md`.
   Incluye disparo automático al mantener el click y vida/daño en escala ×10.
 - [x] **9. Meta-progresión** — queso persistente en `localStorage`, tienda y selección de
@@ -28,5 +28,9 @@ Extras hechos fuera del plan:
 - [x] Menú de opciones en inicio/pausa: sensibilidad del mouse (se guarda en el navegador).
 - [x] Menú inicial con botón "Jugar" y pantalla final con "Reintentar" / "Menú";
   "Menú" también en la pausa para abandonar la partida; Opciones pasa a ser un botón.
+
+Antes de publicar:
+- [ ] Volver a poner precios en la tienda: `FREE_SHOP = false` en `src/data/shop.ts` (hoy está todo
+  gratis para probar más cómodo). Los precios siguen en `weapons.ts` y `characters.ts`; revisarlos.
 
 Después: definir armas, personajes, ratas y perks reales (según diseño del usuario).

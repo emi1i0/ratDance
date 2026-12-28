@@ -8,6 +8,9 @@ export interface WaveDef {
   spawnInterval: number; // segundos entre ratas
 }
 
+// Cada cuántas oleadas se elige un perk. Con 2 salen 4 por partida, y hay uno justo antes de cada jefa.
+export const PERK_EVERY = 2;
+
 export const WAVES: WaveDef[] = [
   { rats: { common: 6 }, spawnInterval: 1.4 },
   { rats: { common: 8, runner: 2 }, spawnInterval: 1.3 },

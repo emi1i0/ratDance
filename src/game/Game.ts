@@ -10,6 +10,7 @@ import { DAMAGE_SOUND, GAME_OVER_SOUND, MUSIC } from "../data/audio";
 import { CHARACTERS, type CharacterId } from "../data/characters";
 import type { PerkId } from "../data/perks";
 import type { RatType } from "../data/rats";
+import { PERK_EVERY } from "../data/waves";
 import { WEAPONS, type WeaponDef, type WeaponId } from "../data/weapons";
 import { Progress } from "../save/progress";
 import { Hud } from "../ui/hud";
@@ -24,7 +25,7 @@ const BUTTONS_DELAY = 800; // ms
 const PERK_CHOICES = 3;
 
 // "menu" es la pantalla inicial. Sin mouse capturado no corre la simulación ("paused").
-// "perkChoice": entre oleadas, simulación congelada y mouse libre para elegir.
+// "perkChoice": cada PERK_EVERY oleadas, simulación congelada y mouse libre para elegir.
 // "shop": tienda, se entra desde el menú o el fin de partida.
 // "gameOver" cubre el fin de la partida, tanto si moriste como si ganaste.
 type State = "menu" | "shop" | "paused" | "playing" | "perkChoice" | "gameOver";
@@ -73,7 +74,7 @@ export class Game {
     this.waves = new WaveSystem(
       this.rats,
       (wave, hasBoss) => this.hud.showWaveBanner(wave, hasBoss),
-      () => this.offerPerks(),
+      () => (this.waves.wave % PERK_EVERY === 0 ? this.offerPerks() : this.waves.next()),
       () => this.endGame(true),
     );
     this.effects = new HitEffects(scene, ui.hitmarker);

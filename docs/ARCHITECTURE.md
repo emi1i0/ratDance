@@ -84,7 +84,8 @@ de `src/data/` (valores placeholder).
 `shop` se abre desde el menú o el fin de partida: comprar también elige. `Progress` guarda el queso,
 los desbloqueos y la selección; `Game` arma los stats base con el arma y el personaje elegidos.
 
-`perkChoice` se activa al limpiar una oleada: suelta el mouse y congela la simulación. Al elegir,
+`perkChoice` se activa cada `PERK_EVERY` oleadas (`src/data/waves.ts`); en las demás la siguiente
+arranca sola. Al activarse suelta el mouse y congela la simulación. Al elegir,
 arranca la oleada siguiente cuando se recaptura el mouse (si el navegador lo rechaza, queda en
 pausa). `PerkSystem` calcula los stats del arma a partir de los datos base y `Game` se los pasa a
 `WeaponSystem`. El HTML de las pantallas está en `ui/screens.ts`.
