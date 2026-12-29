@@ -42,6 +42,10 @@ const LEADER_TINT: RatType["tint"] = [1.5, 1.4, 1.1];
 const DROP_DISTANCE = 11;
 const DROP_LANDING = 5;
 const SHY_ALPHA = 0.6;
+// Tímida: avanza en zigzag, así al volver a mirar no está donde la dejaste.
+const SHY_ANGLE = 0.8; // radianes que se desvía a cada lado
+const SHY_LEG = 4; // cuánto se acerca antes de cambiar de lado
+const SHY_STRAIGHT = 3; // desde esta distancia va derecho
 const PERCH_SPREAD = 16; // hasta dónde se aleja del centro del estante
 const MAX_RATS = 200;
 const HIT_FLASH_TIME = 0.08; // segundos que la rata queda blanca al recibir un impacto
@@ -174,7 +178,17 @@ export class RatSystem {
       position.copyFrom(rat.goal);
       return true;
     }
-    position.addInPlace(toGoal.scaleInPlace(step / distance));
+    toGoal.scaleInPlace(step / distance);
+    if (rat.type.shy && distance > SHY_STRAIGHT) {
+      const angle = Math.floor(distance / SHY_LEG) % 2 ? SHY_ANGLE : -SHY_ANGLE;
+      const { x, z } = toGoal;
+      toGoal.x = x * Math.cos(angle) + z * Math.sin(angle);
+      toGoal.z = z * Math.cos(angle) - x * Math.sin(angle);
+    }
+    position.addInPlace(toGoal);
+    const limit = ROOM_HALF - WALL_GAP; // el zigzag no la mete en la pared
+    position.x = Math.max(-limit, Math.min(limit, position.x));
+    position.z = Math.max(-limit, Math.min(limit, position.z));
     return false;
   }
 

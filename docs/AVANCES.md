@@ -1,5 +1,10 @@
 # Avances
 
+## 2026-12-29 — Tímidas (después de jugar)
+
+- Avanzan en zigzag: al volver a mirar ya no están donde las dejaste.
+- Salen a mitad de la oleada y nunca sin otra rata en la sala.
+
 ## 2026-12-29 — Salva y Hi-Hat
 
 - **Salva:** los tiros de más pegan el 20% (antes 30%). Con la Ballesta ganaba el 82%; ahora 61%, y 23% si se mezcla con Cheddar.

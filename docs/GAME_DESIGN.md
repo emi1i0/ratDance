@@ -49,7 +49,8 @@ Nivel por defecto (ajustable): **15 oleadas, jefa en la 5, la 10 y la 15**. Unos
 - Las corredoras no usan ratoneras: se asoman a un estante y saltan. Se les puede pegar en el aire.
 - Varios tipos con atributos distintos (vida, velocidad, daño, recompensa — por definir).
 - **Todas usan el mismo sprite animado**; se diferencian por color (tinte) y tamaño.
-- **Tímida** (translúcida): solo se mueve y muerde mientras no la mirás.
+- **Tímida** (translúcida): solo se mueve y muerde mientras no la mirás. Avanza en zigzag, y sale a mitad de
+  la oleada con otras ratas ya en la sala: sola es un blanco quieto.
 - **VIP dorada:** no ataca. Cruza a la vista hasta la ratonera de una pared vecina, con flecha y brillito propios.
   Si se escapa no da nada; si la matás, 25 de queso.
 - **Conga:** fila de 5 que serpentea. Si muere la primera (la clara), el resto se enfurece. Conviene ir de atrás.

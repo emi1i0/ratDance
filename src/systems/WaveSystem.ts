@@ -25,7 +25,7 @@ export class WaveSystem {
     if (this.queue.length > 0) {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0) {
-        this.rats.spawn(RAT_TYPES[this.queue.pop()!]);
+        this.rats.spawn(RAT_TYPES[this.takeNext()]);
         this.spawnTimer = WAVES[this.wave - 1].spawnInterval;
       }
     } else if (this.rats.rats.length === 0) {
@@ -53,6 +53,15 @@ export class WaveSystem {
     this.spawnTimer = 0;
   }
 
+  /** Saca la próxima de la cola. Una tímida nunca entra sin compañía: deja pasar antes a otra. */
+  private takeNext(): RatTypeId {
+    const accompanied = this.rats.rats.some((rat) => !rat.type.shy);
+    // Se saca del final: la que cede el turno tiene que ser la más próxima a salir.
+    const other = this.queue.map((id) => !RAT_TYPES[id].shy).lastIndexOf(true);
+    if (accompanied || other < 0) return this.queue.pop()!;
+    return this.queue.splice(other, 1)[0];
+  }
+
   private startWave(wave: number): void {
     this.wave = wave;
     const def = WAVES[wave - 1];
@@ -62,8 +71,19 @@ export class WaveSystem {
       for (let i = 0; i < count; i++) this.queue.push(id);
     }
     shuffle(this.queue);
+    this.queue = shyInTheMiddle(this.queue);
     this.spawnTimer = 0;
     this.clearTimer = CLEAR_DELAY;
     this.onWaveStart(wave, def.notice ?? this.queue.map((id) => RAT_TYPES[id].boss).find(Boolean));
   }
+}
+
+/** Las tímidas solas son un blanco quieto: salen con otras ya en la sala y otras por venir. */
+function shyInTheMiddle(queue: RatTypeId[]): RatTypeId[] {
+  const result = queue.filter((id) => !RAT_TYPES[id].shy);
+  const others = result.length;
+  for (let i = others; i < queue.length; i++) {
+    result.splice(Math.round(others * (0.3 + Math.random() * 0.4)), 0, "shy");
+  }
+  return result;
 }
