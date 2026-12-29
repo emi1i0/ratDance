@@ -84,6 +84,7 @@ const reachDistance = (type: RatType) => 1.2 + type.size * 0.2;
 
 /** Ratas que van hacia el jugador (en el origen) y le hacen daño al llegar. */
 export class RatSystem {
+  healthScale = 1; // multiplica la vida de las que salen, salvo las jefas; lo cambia WaveSystem
   private alive: Rat[] = [];
   private manager: SpriteManager;
   private lastHole = -1;
@@ -258,7 +259,7 @@ export class RatSystem {
     const rat: Rat = {
       sprite,
       type,
-      health: type.health,
+      health: type.boss ? type.health : type.health * this.healthScale,
       flash: 0,
       emerging: EMERGE_TIME,
       goal,

@@ -50,6 +50,7 @@ El plan completo de contenido, con su análisis, está en `PLAN_CONTENIDO.md` (p
 - [x] **15 oleadas** — lanzadora en la 5, gemelas en la 10, DJ en la 15; cada rata nueva se presenta en
   su propia oleada. Perk cada 3 oleadas, para que sigan siendo 4 por partida.
 - [ ] **Más perks** — los va a idear el usuario después de jugar unas partidas (ver `posibles_perks.md`).
+- [x] **Vida por tramo** — las ratas aguantan más desde las oleadas 6 y 11, con menos ratas por oleada.
 - [ ] **Balance** — ajustar vida, cantidad de ratas, armas, personajes y precios según esas partidas.
 - [x] **Detalles** — efecto al curarse y chillido de las corredoras al asomarse.
 

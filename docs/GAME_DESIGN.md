@@ -20,7 +20,7 @@ punto de ser molesto.
 5. **Muerte o victoria** → se pierden los perks, se conserva el queso ganado.
 6. Volver a 1.
 
-Nivel por defecto (ajustable): **15 oleadas, jefa en la 5, la 10 y la 15**. Unos 5 minutos y medio de juego.
+Nivel por defecto (ajustable): **15 oleadas, jefa en la 5, la 10 y la 15**. Unos 5 minutos de juego.
 
 ## Mecánicas
 
@@ -60,6 +60,8 @@ Nivel por defecto (ajustable): **15 oleadas, jefa en la 5, la 10 y la 15**. Unos
   camina 2,2 veces más rápido: conviene bajarlas parejo.
 - **DJ** (oleada 15): cada unos 5 s raya el disco (1 s de aviso), corta la música y apaga las luces 2 s.
   Nadie se mueve. Si disparás antes de que vuelva la música, todas menos ella se enfurecen.
+- La vida de las ratas crece por tramo (×1, ×1,2 y ×1,4: `TIER_HEALTH` en `waves.ts`); la de las jefas no.
+  Desde la oleada 11 la Común ya no muere de un tiro de 10 de daño, y ahí sirven los perks de daño.
 - El cartel de cada oleada con algo nuevo dice en una línea cómo enfrentarlo (`notice` en `waves.ts`).
 
 ### Perks

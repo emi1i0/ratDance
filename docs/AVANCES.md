@@ -1,5 +1,25 @@
 # Avances
 
+## 2026-12-29 — Vida de las ratas por tramo
+
+- La vida se multiplica por 1 / 1,2 / 1,4 en las oleadas 1-5, 6-10 y 11-15. Las jefas no crecen.
+- La Común pide dos tiros de 10 recién desde la oleada 11; el cartel lo avisa.
+- Menos ratas desde la oleada 6, para compensar. Ganar lleva unos 30 s menos.
+- Escopeta 2,2 tiros/s (antes 2), Ballesta 1,4 (antes 1,5), Tostadora 1,3 (antes 1,35).
+
+| Bot "medio", 300 partidas, perks al azar | Antes | Ahora |
+|---|---|---|
+| Lanzaqueso | 32% | 38% |
+| Escopeta de Migas | 31% | 43% |
+| Ballesta de Escarbadientes | 39% | 37% |
+| Vinilo | 36% | 45% |
+| Tostadora | 41% | 48% |
+
+Lanzaqueso con un solo perk al máximo: Cheddar 18% → 37%, Especias 33% → 50%, pero Hi-Hat 31% → 11%,
+Bajón 40% → 12% y Vaso 23% → 2%. Con más vida (1 / 1,3 / 1,6), Hi-Hat, Vaso y Bajón quedaban en 3-4%.
+
+**Pendiente:** Salva con la Ballesta sigue muy fuerte (82%): la vida por tramo no lo corrigió.
+
 ## 2026-12-28 — Sesión autónoma
 
 Todo está en la rama `nuevas-ratas-y-jefas`, en commits locales. **No se hizo push** ni se agregaron dependencias.
@@ -48,7 +68,7 @@ Límites del bot: siempre respeta el silencio de la DJ y no sabe que conviene ma
 - **Sin probar:** los sonidos nuevos al oído, y la dificultad y la diversión con una persona jugando.
 
 ### Para decidir
-1. **Vida de las ratas por oleada.** Las Comunes tienen 8 de vida toda la partida, así que subir el daño casi no
+1. **Vida de las ratas por oleada** (hecho el 2026-12-29, ver arriba). Las Comunes tienen 8 de vida toda la partida, así que subir el daño casi no
    sirve: Cheddar Caliente al máximo gana menos que elegir al azar con el Lanzaqueso, la Escopeta y la Ballesta.
    Propuesta: que la vida crezca por tramo. Cambia todo el balance, por eso no se tocó.
 2. **Salva de Boliche** sigue muy fuerte con la Ballesta (74% contra 35% al azar) y muy floja con la Escopeta (8%).

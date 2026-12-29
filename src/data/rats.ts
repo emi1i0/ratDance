@@ -1,13 +1,14 @@
 // Tipos de rata. Todas usan el mismo sprite; cambian tinte, tamaño y stats.
 // Valores placeholder hasta que se definan los tipos reales.
-// La vida no es múltiplo justo del daño base (10) a propósito: la de 34 pasa de 4 a 3
-// impactos con +15% de daño, y las de 8 no mueren con un tiro extra de Salva de Boliche (3 de daño).
+// La vida es la de las oleadas 1 a 5; después crece por tramo (TIER_HEALTH en waves.ts).
+// No es múltiplo justo del daño base (10) a propósito: la Común muere de un tiro en los dos primeros
+// tramos, y en el tercero (11,2) hace falta un nivel de Cheddar o dos de Especias.
 
 export interface RatType {
   name: string;
   tint: [r: number, g: number, b: number]; // multiplica el color del sprite (1,1,1 = original)
   size: number; // alto del sprite en unidades de mundo
-  health: number; // vida; cada impacto saca el `damage` del arma
+  health: number; // vida en el primer tramo; cada impacto saca el `damage` del arma
   speed: number; // unidades por segundo
   damagePerSecond: number;
   reward: number; // queso al morir

@@ -1,5 +1,5 @@
 import { RAT_TYPES, type RatTypeId } from "../data/rats";
-import { WAVES } from "../data/waves";
+import { TIER_HEALTH, WAVES, WAVES_PER_TIER } from "../data/waves";
 import { shuffle } from "../shuffle";
 import type { RatSystem } from "./RatSystem";
 
@@ -56,6 +56,7 @@ export class WaveSystem {
   private startWave(wave: number): void {
     this.wave = wave;
     const def = WAVES[wave - 1];
+    this.rats.healthScale = TIER_HEALTH[Math.floor((wave - 1) / WAVES_PER_TIER)];
     this.queue = [];
     for (const [id, count] of Object.entries(def.rats) as [RatTypeId, number][]) {
       for (let i = 0; i < count; i++) this.queue.push(id);
