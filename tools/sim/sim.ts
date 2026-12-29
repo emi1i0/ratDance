@@ -94,7 +94,6 @@ function play({ weapon, character, perks, theme, skill, seed }: SimOptions, scen
         const id = index >= 0 ? wanted.splice(index, 1)[0] : run.perks.roll(PERK_CHOICES, run.weapon)[0]?.id;
         if (id) run.takePerk(id);
         weapons.weapon = run.weapon;
-        waves.extraVips = run.perks.total("extraVips");
       }
       waves.next(next);
     },
@@ -103,7 +102,7 @@ function play({ weapon, character, perks, theme, skill, seed }: SimOptions, scen
   const weapons = new WeaponSystem(scene, player, rats, run.weapon, canvas.element, () => null, () => {}, () => {}, () => {});
   const bot = new Bot(player, SKILLS[skill], seededRandom(seed + 1_000_003), () => weapons.weapon.projectileSpeed, () => rats.silent);
 
-  waves.start(run.perks.total("extraVips"));
+  waves.start(run.perks);
   while (!won && run.health > 0 && run.survived < MAX_TIME) {
     run.survived += DT;
     weapons.weapon = run.weapon;

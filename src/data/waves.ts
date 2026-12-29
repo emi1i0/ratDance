@@ -25,7 +25,7 @@ export const WAVES: WaveDef[] = [
   { rats: { common: 8, runner: 3, chonk: 2, vip: 1 }, spawnInterval: 1.2, notice: "Hay una VIP: que no se escape" },
   { rats: { thrower: 1, common: 8 }, spawnInterval: 1.2 },
   { rats: { common: 6, runner: 2, conga: 1 }, spawnInterval: 1.1, notice: "Conga: no mates a la primera" },
-  { rats: { common: 6, runner: 4, chonk: 2, shy: 3 }, spawnInterval: 1 },
+  { rats: { common: 6, runner: 4, chonk: 2, shy: 3 }, spawnInterval: 1, notice: "Ratas con facha: traen mañas y pagan doble" },
   { rats: { common: 6, bat: 4, chonk: 2, vip: 1 }, spawnInterval: 1, notice: "Murciélagas: mirá el techo" },
   { rats: { common: 7, runner: 4, bat: 3, conga: 1 }, spawnInterval: 0.9 },
   { rats: { twins: 1, common: 5, runner: 2, chonk: 1 }, spawnInterval: 1.1 },

@@ -4,6 +4,7 @@ import { Color4 } from "@babylonjs/core/Maths/math.color";
 import { SpriteManager } from "@babylonjs/core/Sprites/spriteManager";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Sprite } from "@babylonjs/core/Sprites/sprite";
+import { GEAR } from "../data/gear";
 import { RAT_TYPES, type RatType } from "../data/rats";
 import { HOLES, ROOM_HALF, ROOM_HEIGHT, SHELF_DEPTH, SHELF_HEIGHTS, SHELF_THICKNESS } from "../data/room";
 import type { RatCue } from "./AudioSystem";
@@ -39,6 +40,7 @@ const LEADER_TINT: RatType["tint"] = [1.5, 1.4, 1.1];
 // Murciélaga: a esta distancia se queda colgada, chilla y salta.
 const DROP_DISTANCE = 11;
 const DROP_LANDING = 5;
+const FED_TINT = [1.25, 0.95, 0.55]; // pasada de comida: tiene más vida que al salir
 const SHY_ALPHA = 0.6;
 // Apagón.
 const NIGHT_DISTANCE = 10; // más lejos que esto, solo con la linterna
@@ -58,6 +60,8 @@ export interface Rat {
   sprite: Sprite;
   type: RatType;
   health: number;
+  maxHealth: number; // con la que salió
+  armor: number; // daño que todavía absorben los anteojos
   flash: number; // segundos de destello restantes
   emerging: number; // segundos que le quedan saliendo de la ratonera (de negro a su color)
   goal: Vector3; // punto junto al jugador donde se frena
@@ -128,12 +132,14 @@ export class RatSystem {
     }
     if (this.silence > 0) {
       this.silence -= dt;
-      if (this.silence > 0) return 0; // todas congeladas
-      this.endSilence();
+      if (this.silence <= 0) this.endSilence();
     }
+    const frozen = this.silence > 0;
     let damage = 0;
     // Se copia la lista: las que se escapan se sacan de la original mientras la recorremos.
     for (const rat of [...this.alive]) {
+      if (frozen && !isDeaf(rat)) continue;
+      this.feed(rat, dt);
       if (rat.leap) {
         updateLeap(rat, dt);
         continue;
@@ -149,6 +155,18 @@ export class RatSystem {
       else damage += rat.type.damagePerSecond * dt;
     }
     return damage;
+  }
+
+  /** Gorro de chef: engorda a las que tiene cerca, no a sí misma ni a las jefas. */
+  private feed(cook: Rat, dt: number): void {
+    const feeds = cook.type.gear && GEAR[cook.type.gear].feeds;
+    if (!feeds) return;
+    for (const rat of this.alive) {
+      if (rat === cook || rat.type.boss) continue;
+      const { x, z } = rat.sprite.position.subtract(cook.sprite.position);
+      if (Math.hypot(x, z) > feeds.radius) continue;
+      rat.health = Math.max(rat.health, Math.min(rat.maxHealth * feeds.upTo, rat.health + feeds.perSecond * dt));
+    }
   }
 
   /** Cuánto se ve una rata en el apagón: entera si está cerca o en la linterna, con bordes suaves. */
@@ -285,10 +303,13 @@ export class RatSystem {
     const angle = Math.atan2(feet.x, feet.z) + (Math.random() * 2 - 1) * GOAL_SPREAD;
     const reach = reachDistance(type);
     const goal = new Vector3(Math.sin(angle) * reach, y, Math.cos(angle) * reach);
+    const health = type.boss ? type.health : type.health * this.healthScale;
     const rat: Rat = {
       sprite,
       type,
-      health: type.boss ? type.health : type.health * this.healthScale,
+      health,
+      maxHealth: health,
+      armor: (type.gear && GEAR[type.gear].armor) ?? 0,
       flash: 0,
       emerging: EMERGE_TIME,
       goal,
@@ -298,7 +319,7 @@ export class RatSystem {
       ceiling: false,
     };
     sprite.color = currentColor(rat);
-    if (this.silence > 0) setStill(rat, true); // entra con la música cortada
+    if (this.silence > 0 && !isDeaf(rat)) setStill(rat, true); // entra con la música cortada
     this.alive.push(rat);
     return rat;
   }
@@ -365,7 +386,7 @@ export class RatSystem {
     if (rat.actionTimer > 0) return false;
     rat.actionTimer = every + SILENCE_WARNING;
     this.silence = duration;
-    for (const other of this.alive) setStill(other, true);
+    for (const other of this.alive) setStill(other, !isDeaf(other));
     this.onCue("silence");
     return true;
   }
@@ -375,7 +396,7 @@ export class RatSystem {
     if (this.silence > 0 || this.alive.length === 0) return;
     this.silence = duration;
     this.safe = true;
-    for (const rat of this.alive) setStill(rat, true);
+    for (const rat of this.alive) setStill(rat, !isDeaf(rat));
     this.onCue("freeze");
   }
 
@@ -425,7 +446,12 @@ export class RatSystem {
 
   /** Aplica daño; devuelve true si la rata murió. */
   damage(rat: Rat, amount: number): boolean {
-    rat.health -= amount;
+    const absorbed = Math.min(rat.armor, amount);
+    if (absorbed > 0) {
+      rat.armor -= absorbed;
+      this.onCue("clink");
+    }
+    rat.health -= amount - absorbed;
     if (rat.health <= 0) {
       this.kill(rat);
       return true;
@@ -495,8 +521,11 @@ function currentColor(rat: Rat): Color4 {
   const [r, g, b] = rat.enraged ? ENRAGED_TINT : isLeader(rat) ? LEADER_TINT : rat.type.tint;
   let light = BRIGHTNESS * clamp01(1 - rat.emerging / EMERGE_TIME);
   if (rat.type.throws && rat.actionTimer < WINDUP_TIME) light *= 1.4 + 0.6 * Math.sin(rat.actionTimer * 20);
-  return new Color4(r * light, g * light, b * light, rat.type.shy ? SHY_ALPHA : 1);
+  const [fr, fg, fb] = rat.health > rat.maxHealth ? FED_TINT : [1, 1, 1];
+  return new Color4(r * fr * light, g * fg * light, b * fb * light, rat.type.shy ? SHY_ALPHA : 1);
 }
+
+const isDeaf = (rat: Rat) => !!rat.type.gear && !!GEAR[rat.type.gear].deaf;
 
 const isLeader = (rat: Rat) => rat.conga?.line[0] === rat;
 

@@ -83,6 +83,10 @@ Nivel por defecto (ajustable): **15 oleadas, jefa en la 5, la 10 y la 15**. Unos
   detalles en `PLAN_NOCHES.md`.
 - Se pierden al morir.
 
+### Ratas con facha
+- Desde la oleada 7, algunas llevan un accesorio que les da una maña y pagan el doble. Se ve en la cabeza, así
+  se decide a cuál tirarle primero. Detalle en `PLAN_NOCHES.md`.
+
 ### Temas
 - Antes de las oleadas 9, 12 y 14 se elige qué suena entre dos temas. Cambian esa oleada (ratas, tamaño, velocidad o
   luces) y pagan más queso; los bravos, además, curan al limpiarla. Números en `PLAN_NOCHES.md`.

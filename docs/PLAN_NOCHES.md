@@ -1,6 +1,6 @@
 # ratDance — Que cada noche sea distinta
 
-Un hito por vez, en este orden. Los tres primeros están hechos y medidos. **Los números de los hitos 4 y 5 son para arrancar: no
+Un hito por vez, en este orden. Los cuatro primeros están hechos y medidos. **Los números del hito 5 son para arrancar: no
 están probados.** Después de cada hito: `npm run build`, `npm run sim` (y `-- personajes` en el 2), jugar una
 partida y anotar en `AVANCES.md`.
 
@@ -66,28 +66,22 @@ presentación de una rata nueva.
 - El Apagón iba a iluminarse con cada disparo. Serían 5 a 7 destellos por segundo (riesgo para personas
   fotosensibles) y con el Lanzaqueso no estarías nunca a oscuras. La linterna trata igual a todas las armas.
 
-## 4. Ratas con facha
+## 4. Ratas con facha — hecho
 
-Un accesorio le cambia el comportamiento a la rata y duplica su queso. Desde la oleada 6, 15% de las ratas;
-desde la 11, 25%. No llevan: jefas, VIP, Tímidas, Murciélagas ni Congas.
+Un accesorio le da una maña a la rata y duplica su queso. Llevan las Comunes, Corredoras y Gorditas: 15% desde la
+oleada 7 (la 6 presenta a la Conga) y 25% desde la 11.
 
 | Accesorio | Efecto |
 |---|---|
-| **Anteojos** (`shades`) | Absorben los primeros 10 de daño (sonido y chispa propios) |
+| **Anteojos** (`shades`) | Absorben los primeros 10 de daño y se rompen |
 | **Vincha** (`rambo`) | Velocidad x1,4 |
-| **Gorro de chef** (`chefHat`) | Cura 4 de vida por segundo a las que estén a menos de 4 unidades, no a sí misma |
-| **Auriculares** (`headphones`) | No escucha: sigue caminando cuando se corta la música. Solo salen en la oleada 15 o si tenés Paren la Música |
+| **Gorro de chef** (`chefHat`) | Cura 5 por segundo a las que estén a menos de 6 unidades, hasta 1,5 veces su vida. No a sí misma |
+| **Auriculares** (`headphones`) | Sigue caminando cuando se corta la música. Solo sale en la oleada 15 o con Paren la Música |
 
 - Los Anteojos absorben daño y no "un impacto": si no, la Escopeta los rompe con una miga y la Ballesta pierde un tiro
-  entero. Con 10, la Ballesta igual mata a una Común con anteojos.
-- Los Auriculares fuera de esos dos casos no harían nada: sería un adorno que confunde.
-- No conviene reusar `Accessory`: es un plano por rata, pensado para la cámara fija de la armería. Mejor pintar los
-  cuatro en una hoja y dibujarlos con un segundo `SpriteManager`: miran solos a la cámara, van todos en un solo dibujo
-  y toman el color de la rata (se oscurecen al salir de la ratonera). Solo hay que correrlos sobre los ejes derecha y
-  arriba de la cámara, con las medidas de `RAT_HEAD`.
-- Al estar congeladas, `RatSystem.update` vuelve sin mover a nadie: para los auriculares hay que decidirlo por rata.
-- Hay que sacar el accesorio en toda salida de la rata: muerte, escape y `clear`.
-- La curación del Gorro nunca pasa de la vida con la que salió cada una.
+  entero.
+- El Gorro pasa de la vida inicial porque la mayoría muere de un tiro: curarla a tope no cambiaría nada. Las pasadas
+  de comida se ven tostadas.
 
 ## 5. Encargos de la Rata Rambo
 

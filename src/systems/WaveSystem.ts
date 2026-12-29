@@ -1,7 +1,9 @@
+import { GEAR, GEAR_REWARD, gearShare, type GearId } from "../data/gear";
 import { RAT_TYPES, type RatTypeId } from "../data/rats";
 import type { ThemeDef } from "../data/themes";
 import { TIER_HEALTH, WAVES, WAVES_PER_TIER, type WaveDef } from "../data/waves";
 import { shuffle } from "../shuffle";
+import { PerkSystem } from "./PerkSystem";
 import type { RatSystem } from "./RatSystem";
 
 const CLEAR_DELAY = 1; // segundos entre la última muerte y el aviso de oleada limpia
@@ -10,7 +12,8 @@ export const TOTAL_WAVES = WAVES.length;
 
 export class WaveSystem {
   wave = 0; // 1-based; 0 = todavía no arrancó
-  extraVips = 0; // VIP de más en cada oleada (perk Lista de Invitados)
+  private perks = new PerkSystem(); // los de la partida: algunos cambian lo que sale
+  private gearLeft = 0; // cuántas con facha faltan salir
   private theme: ThemeDef | null = null; // tema de esta oleada
   private spawnInterval = 0;
   private queue: RatTypeId[] = []; // ratas que faltan salir en esta oleada
@@ -29,9 +32,17 @@ export class WaveSystem {
     if (this.queue.length > 0) {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0) {
-        const type = RAT_TYPES[this.takeNext()];
+        const id = this.takeNext();
+        const type = RAT_TYPES[id];
         const { size = 1, speed = 1 } = this.theme ?? {};
-        this.rats.spawn({ ...type, size: type.size * size, speed: type.speed * speed });
+        const gear = this.pickGear(id);
+        this.rats.spawn({
+          ...type,
+          size: type.size * size,
+          speed: type.speed * speed * ((gear && GEAR[gear].speed) ?? 1),
+          reward: type.reward * (gear ? GEAR_REWARD : 1),
+          gear,
+        });
         this.spawnTimer = this.spawnInterval;
       }
     } else if (this.rats.rats.length === 0) {
@@ -42,9 +53,9 @@ export class WaveSystem {
   }
 
   /** Arranca la partida desde la oleada 1 (muestra su cartel). */
-  start(extraVips = 0): void {
+  start(perks: PerkSystem): void {
     this.clear();
-    this.extraVips = extraVips;
+    this.perks = perks;
     this.startWave(1);
   }
 
@@ -60,7 +71,6 @@ export class WaveSystem {
     this.theme = null;
     this.rats.dark = false;
     this.queue = [];
-    this.extraVips = 0;
     this.spawnTimer = 0;
   }
 
@@ -71,6 +81,16 @@ export class WaveSystem {
     const other = this.queue.map((id) => !RAT_TYPES[id].shy).lastIndexOf(true);
     if (accompanied || other < 0) return this.queue.pop()!;
     return this.queue.splice(other, 1)[0];
+  }
+
+  /** Sortea si la que sale lleva algo, de modo que al terminar la oleada hayan salido exactamente `gearLeft`. */
+  private pickGear(id: RatTypeId): GearId | undefined {
+    if (!canWear(id) || Math.random() * (this.queue.filter(canWear).length + 1) >= this.gearLeft) return undefined;
+    this.gearLeft--;
+    const options: GearId[] = ["shades", "rambo", "chefHat"];
+    // Los auriculares solo hacen algo si se puede cortar la música.
+    if (WAVES[this.wave - 1].rats.djBoss || this.perks.total("freezeEvery") > 0) options.push("headphones");
+    return options[Math.floor(Math.random() * options.length)];
   }
 
   private startWave(wave: number): void {
@@ -85,14 +105,18 @@ export class WaveSystem {
     for (const [id, count] of Object.entries(rats) as [RatTypeId, number][]) {
       for (let i = 0; i < count; i++) this.queue.push(id);
     }
-    for (let i = 0; i < this.extraVips; i++) this.queue.push("vip");
+    for (let i = 0; i < this.perks.total("extraVips"); i++) this.queue.push("vip");
     shuffle(this.queue);
     this.queue = shyInTheMiddle(this.queue);
+    this.gearLeft = Math.round(this.queue.filter(canWear).length * gearShare(wave));
     this.spawnTimer = 0;
     this.clearTimer = CLEAR_DELAY;
     this.onWaveStart(wave, this.theme?.name ?? def.notice ?? this.queue.map((id) => RAT_TYPES[id].boss).find(Boolean));
   }
 }
+
+/** Las que pueden salir con facha: las comunes de a pie. */
+const canWear = (id: RatTypeId) => id === "common" || id === "runner" || id === "chonk";
 
 /** Cuántas veces sale algo por una puerta (una conga entera es una). */
 const entries = (rats: WaveDef["rats"]) => Object.values(rats).reduce((sum, count) => sum + count, 0);

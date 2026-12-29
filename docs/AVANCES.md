@@ -1,5 +1,12 @@
 # Avances
 
+## 2026-12-29 — Ratas con facha
+
+- Algunas Comunes, Corredoras y Gorditas llevan un accesorio que les da una maña y duplica su queso. Reglas en
+  `src/data/gear.ts`, detalle en `PLAN_NOCHES.md`.
+- `scene/ratGear.ts` los dibuja como sprites, siguiendo la lista de ratas vivas: no hay que avisarle cuando una muere.
+- Bot "medio", 60 partidas por casillero, promedio de las cinco armas: Cocinero 67%, Patovica 58%, DJ 60%.
+
 ## 2026-12-29 — Elegir el próximo tema
 
 - Antes de las oleadas 9, 12 y 14 se elige entre dos temas: uno tranquilo y uno bravo. Detalle en `PLAN_NOCHES.md`.

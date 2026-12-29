@@ -4,6 +4,8 @@
 // No es múltiplo justo del daño base (10) a propósito: la Común muere de un tiro en los dos primeros
 // tramos, y en el tercero (11,2) hace falta un nivel de Cheddar o dos de Especias.
 
+import type { GearId } from "./gear";
+
 export interface RatType {
   name: string;
   tint: [r: number, g: number, b: number]; // multiplica el color del sprite (1,1,1 = original)
@@ -23,6 +25,7 @@ export interface RatType {
   // Cada `every` segundos avisa y corta la música `duration` segundos: nadie se mueve, y si disparás
   // antes de que vuelva, todas las demás se enfurecen.
   silences?: { every: number; duration: number };
+  gear?: GearId; // lo que lleva puesto; se lo pone WaveSystem
   twins?: boolean; // salen dos juntas, de paredes opuestas; si muere una, la otra se enfurece
 }
 

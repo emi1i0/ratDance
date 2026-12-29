@@ -52,7 +52,7 @@ El plan completo de contenido, con su análisis, está en `PLAN_CONTENIDO.md` (p
 - [x] **Más perks** — siete que cambian cómo se juega (ver `PLAN_NOCHES.md`).
 - [x] **Pasivas de personajes** — perk inicial, empujón y racha (`PLAN_NOCHES.md`, hito 2).
 - [x] **Elegir el próximo tema** — cinco temas, antes de las oleadas 9, 12 y 14 (hito 3).
-- [ ] **Ratas con facha** — hito 4.
+- [x] **Ratas con facha** — anteojos, vincha, gorro de chef y auriculares, desde la oleada 7 (hito 4).
 - [ ] **Encargos de la Rata Rambo** — hito 5.
 - [x] **Vida por tramo** — las ratas aguantan más desde las oleadas 6 y 11, con menos ratas por oleada.
 - [x] **Menú de pausa** — afiche de boliche: tajos en diagonal, rata gigante, letras recortadas y tarjeta con la

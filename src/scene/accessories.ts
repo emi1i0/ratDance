@@ -11,8 +11,8 @@ import { pixelMaterial } from "./textures";
 // Lo que lleva puesto la rata del meme. Cada accesorio es un papelito pintado a la misma escala que el
 // sprite: su centro va en la frente (FOREHEAD píxeles bajo las orejas) y sigue el baile cuadro a cuadro.
 
-const SIZE = 64; // píxeles del papelito
-const FOREHEAD = 8;
+export const ACCESSORY_SIZE = 64; // píxeles del papelito
+export const FOREHEAD = 8;
 
 export type AccessoryId = "rambo" | "chefHat" | "shades" | "headphones";
 
@@ -55,17 +55,21 @@ const ACCESSORIES: Record<AccessoryId, Rect[]> = {
   ],
 };
 
+/** Pinta un accesorio en un cuadrado que empieza en `left`. */
+export function paintAccessory(ctx: Pick<CanvasRenderingContext2D, "fillStyle" | "fillRect">, id: AccessoryId, left = 0): void {
+  for (const [color, x, y, width, height] of ACCESSORIES[id]) {
+    ctx.fillStyle = color;
+    ctx.fillRect(left + ACCESSORY_SIZE / 2 + x, ACCESSORY_SIZE / 2 + y, width, height);
+  }
+}
+
+/** El de la armería: un plano suelto, para una cámara fija. En la partida se usa `RatGear`. */
 export class Accessory {
   private plane: Mesh;
   private material: StandardMaterial;
 
   constructor(scene: Scene, id: AccessoryId, private sprite: Sprite) {
-    this.material = pixelMaterial(scene, id, SIZE, (ctx) => {
-      for (const [color, x, y, width, height] of ACCESSORIES[id]) {
-        ctx.fillStyle = color;
-        ctx.fillRect(SIZE / 2 + x, SIZE / 2 + y, width, height);
-      }
-    });
+    this.material = pixelMaterial(scene, id, ACCESSORY_SIZE, (ctx) => paintAccessory(ctx, id));
     this.material.diffuseTexture!.hasAlpha = true; // lo no pintado queda calado
     this.material.disableLighting = true; // como los sprites: no recibe luz
     this.plane = CreatePlane(id, { size: 1 }, scene);
@@ -81,7 +85,7 @@ export class Accessory {
   update(): void {
     const { position, width, height, cellIndex } = this.sprite;
     const [x, y, tilt] = RAT_HEAD[cellIndex];
-    this.plane.scaling.set((width * SIZE) / CELL_SIZE, (height * SIZE) / CELL_SIZE, 1);
+    this.plane.scaling.set((width * ACCESSORY_SIZE) / CELL_SIZE, (height * ACCESSORY_SIZE) / CELL_SIZE, 1);
     this.plane.position.set(
       position.x + (x / CELL_SIZE - 0.5) * width,
       position.y + (0.5 - (y + FOREHEAD) / CELL_SIZE) * height,

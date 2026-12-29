@@ -1,4 +1,5 @@
 import type { Scene } from "@babylonjs/core/scene";
+import { RatGear } from "../scene/ratGear";
 import { Party } from "../scene/party";
 import { PlayerView } from "../systems/PlayerView";
 import { RatSystem } from "../systems/RatSystem";
@@ -61,6 +62,7 @@ export class Game {
   private audio = new AudioSystem();
   private hud: Hud;
   private armory: Armory;
+  private gear: RatGear; // lo que llevan puesto las ratas
   private party: Party; // las ratas que bailan en el menú
   private calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -136,6 +138,7 @@ export class Game {
         this.audio.explosion();
       },
     );
+    this.gear = new RatGear(scene);
     this.party = new Party(scene);
     this.armory = new Armory(scene.getEngine(), this.player, this.progress, this.audio, ui.overlay, (kind, html) => this.showOverlay(kind, html));
     this.showMenu();
@@ -169,6 +172,7 @@ export class Game {
     this.waves.update(dt);
     const damage = this.rats.update(dt);
     this.weapons.update(dt);
+    this.gear.update(this.rats.rats);
     this.weaponView.update(dt);
     this.threats.update(dt);
     this.effects.update(dt);
@@ -241,7 +245,6 @@ export class Game {
   private choosePerk(id: PerkId): void {
     this.run.takePerk(id);
     this.weapons.weapon = this.run.weapon;
-    this.waves.extraVips = this.run.perks.total("extraVips");
     this.nextWave();
   }
 
@@ -386,6 +389,7 @@ export class Game {
     this.run = this.newRun();
     this.weapons.weapon = this.run.weapon;
     this.rats.clear();
+    this.gear.update([]);
     this.waves.clear();
     this.weapons.clear();
   }
@@ -395,7 +399,7 @@ export class Game {
     this.armory.leave();
     this.clearRun();
     this.weaponView.show(this.weapons.weapon);
-    this.waves.start(this.run.perks.total("extraVips"));
+    this.waves.start(this.run.perks);
   }
 
   private showOverlay(kind: "menu" | "tunnel" | "armory" | "pause" | "perks" | "gameOver" | "victory", html: string): void {
