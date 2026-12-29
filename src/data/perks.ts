@@ -13,6 +13,15 @@ export interface PerkModifiers {
   healChance: number; // probabilidad (0 a 1) de curarse al matar
   healAmount: number; // puntos que cura
   overheal: number; // hasta cuánto puede pasar la vida máxima al curarse
+  backEvery: number; // cada cuántos segundos un tiro sale también hacia la más cercana de atrás (0 = nunca)
+  pierce: number; // a cuántas ratas más le pega un tiro que mata
+  blastDamage: number; // daño de la explosión de cada rata que muere
+  blastRadius: number;
+  freezeEvery: number; // cada cuántas muertes se congelan todas (0 = nunca)
+  freezeTime: number; // segundos que quedan congeladas
+  lastStand: number; // fracción que se suma a la cadencia con poca vida
+  extraVips: number; // VIP doradas de más en cada oleada
+  vipDamage: number; // fracción que suma al daño cada VIP que mataste en la partida
 }
 
 export interface PerkLevel {
@@ -25,10 +34,26 @@ export interface PerkDef {
   flavor: string;
   needsFan?: boolean; // solo se ofrece si el arma tira más de un proyectil
   singleShot?: boolean; // solo se ofrece si el arma, de fábrica, tira un solo proyectil
+  directHit?: boolean; // no se ofrece con las armas que ya explotan o atraviesan
+  noSplash?: boolean; // no se ofrece con las armas que ya explotan
   levels: PerkLevel[];
 }
 
-export type PerkId = "cheddar" | "hihat" | "spices" | "cup" | "volley" | "munchies" | "grater";
+export type PerkId =
+  | "cheddar"
+  | "hihat"
+  | "spices"
+  | "cup"
+  | "volley"
+  | "munchies"
+  | "grater"
+  | "mirror"
+  | "gatecrasher"
+  | "yeast"
+  | "stopMusic"
+  | "lastSong"
+  | "guestList"
+  | "openBar";
 
 export const PERKS: Record<PerkId, PerkDef> = {
   cheddar: {
@@ -95,5 +120,66 @@ export const PERKS: Record<PerkId, PerkDef> = {
       { text: "Abanico 50% más cerrado, 20% de crítico", mods: { spread: -0.5, critChance: 0.2 } },
       { text: "Abanico 70% más cerrado, 30% de crítico", mods: { spread: -0.7, critChance: 0.3 } },
     ],
+  },
+  mirror: {
+    name: "Espejito",
+    flavor: "Lo que pasa atrás, también se baila.",
+    levels: [
+      { text: "Cada 6 s, tu tiro también sale hacia la más cercana de atrás", mods: { backEvery: 6 } },
+      { text: "Cada 4 s, tu tiro también sale hacia la más cercana de atrás", mods: { backEvery: 4 } },
+      { text: "Cada 2,5 s, tu tiro también sale hacia la más cercana de atrás", mods: { backEvery: 2.5 } },
+    ],
+  },
+  gatecrasher: {
+    name: "Colado",
+    flavor: "Dijo que era amigo del DJ.",
+    directHit: true,
+    levels: [
+      { text: "El tiro que mata sigue de largo hasta 1 rata más", mods: { pierce: 1 } },
+      { text: "El tiro que mata sigue hasta 2 ratas más, +10% de daño", mods: { pierce: 2, damage: 0.1 } },
+      { text: "El tiro que mata sigue hasta 4 ratas más, +20% de daño", mods: { pierce: 4, damage: 0.2 } },
+    ],
+  },
+  yeast: {
+    name: "Explosión de Levadura",
+    flavor: "Demasiado pan fermentado en un cuerpo tan diminuto.",
+    noSplash: true,
+    levels: [
+      { text: "Al morir explotan: 6 de daño alrededor", mods: { blastDamage: 6, blastRadius: 3 } },
+      { text: "Al morir explotan: 10 de daño alrededor. +5% de daño en tus tiros", mods: { blastDamage: 10, blastRadius: 3.25, damage: 0.05 } },
+      { text: "Al morir explotan: 14 de daño alrededor. +10% de daño en tus tiros", mods: { blastDamage: 14, blastRadius: 3.5, damage: 0.1 } },
+    ],
+  },
+  stopMusic: {
+    name: "Paren la Música",
+    flavor: "¿Quién desenchufó el parlante?",
+    levels: [
+      { text: "Cada 18 muertes, todas se congelan 3 s", mods: { freezeEvery: 18, freezeTime: 3 } },
+      { text: "Cada 14 muertes, todas se congelan 3,5 s", mods: { freezeEvery: 14, freezeTime: 3.5 } },
+      { text: "Cada 10 muertes, todas se congelan 4 s", mods: { freezeEvery: 10, freezeTime: 4 } },
+    ],
+  },
+  lastSong: {
+    name: "Último Tema",
+    flavor: "Uno más y nos vamos. Uno más.",
+    levels: [
+      { text: "Con menos de la mitad de la vida, +50% de cadencia", mods: { lastStand: 0.5 } },
+      { text: "Con menos de la mitad de la vida, +100% de cadencia", mods: { lastStand: 1 } },
+      { text: "Con menos de la mitad de la vida, +150% de cadencia", mods: { lastStand: 1.5 } },
+    ],
+  },
+  guestList: {
+    name: "Lista de Invitados",
+    flavor: "Dicen que vienen de parte de alguien.",
+    levels: [
+      { text: "Una VIP más por oleada; cada una que matás suma 5% de daño", mods: { extraVips: 1, vipDamage: 0.05 } },
+      { text: "Una VIP más por oleada; cada una que matás suma 8% de daño", mods: { extraVips: 1, vipDamage: 0.08 } },
+      { text: "Una VIP más por oleada; cada una que matás suma 12% de daño", mods: { extraVips: 1, vipDamage: 0.12 } },
+    ],
+  },
+  openBar: {
+    name: "Barra Libre",
+    flavor: "Mañana es otro problema.",
+    levels: [{ text: "+40% de daño, pero -40 de vida máxima", mods: { damage: 0.4, maxHealth: -40 } }],
   },
 };

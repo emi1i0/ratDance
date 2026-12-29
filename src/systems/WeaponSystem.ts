@@ -24,6 +24,7 @@ interface Projectile {
   age: number;
   struck?: Set<Rat>; // si atraviesa: a las que ya les pegó en este viaje
   returning: boolean;
+  pierce: number; // ratas que todavía puede atravesar si las mata
 }
 
 /** Disparo, proyectiles y colisión. Avisa cada disparo e impacto; `Game` decide qué suena y qué se ve. */
@@ -31,6 +32,7 @@ export class WeaponSystem {
   private projectiles: Projectile[] = [];
   private triggerHeld = false;
   private shotQueued = false; // un click corto dispara aunque se suelte antes de que toque
+  private backTimer = 0; // segundos hasta el próximo tiro hacia atrás (Espejito)
   private cooldown = 0; // segundos hasta poder disparar de nuevo
 
   constructor(
@@ -58,6 +60,7 @@ export class WeaponSystem {
 
   update(dt: number): void {
     this.cooldown -= dt;
+    this.backTimer -= dt;
     if (this.cooldown <= 0) {
       if (this.triggerHeld || this.shotQueued) this.fire();
       else this.cooldown = 0;
@@ -77,17 +80,31 @@ export class WeaponSystem {
         if (this.updateReturning(p, p.struck, from)) this.remove(i);
         continue;
       }
-      // Si el tramo cruza varias ratas, le pega a la primera en el camino (menor t).
-      let hit: { rat: Rat; point: Vector3; t: number } | null = null;
-      for (const rat of this.rats.rats) {
-        const h = segmentHit(from, p.position, rat);
-        if (h && (!hit || h.t < hit.t)) hit = { rat, ...h };
+      let hit = this.firstHit(from, p.position);
+      let stopped = false;
+      // Colado: si la mata y le queda envión, sigue de largo desde ahí y busca a la próxima.
+      while (hit && !stopped && !this.weapon.splash) {
+        const killed = this.strike(hit.rat, hit.point, p.damage);
+        stopped = !killed || p.pierce-- <= 0;
+        if (!stopped) hit = this.firstHit(hit.point, p.position);
       }
       const landed = p.position.y < 0;
-      if (this.weapon.splash && (hit || landed)) this.explode(hit?.point ?? p.position, this.weapon.splash, p.damage);
-      else if (hit) this.strike(hit.rat, hit.point, p.damage);
-      if (hit || landed || p.age > this.weapon.projectileLifetime) this.remove(i);
+      if (this.weapon.splash && (hit || landed)) {
+        this.explode(hit?.point ?? p.position, this.weapon.splash, p.damage);
+        stopped = true;
+      }
+      if (stopped || landed || p.age > this.weapon.projectileLifetime) this.remove(i);
     }
+  }
+
+  /** La primera rata en el camino de un tramo (menor t), si cruza alguna. */
+  private firstHit(from: Vector3, to: Vector3): { rat: Rat; point: Vector3 } | null {
+    let first: { rat: Rat; point: Vector3; t: number } | null = null;
+    for (const rat of this.rats.rats) {
+      const h = segmentHit(from, to, rat);
+      if (h && (!first || h.t < first.t)) first = { rat, ...h };
+    }
+    return first;
   }
 
   /** Tiro que atraviesa y vuelve. Devuelve true cuando llega de nuevo a la mano. */
@@ -113,10 +130,15 @@ export class WeaponSystem {
     return false;
   }
 
-  private strike(rat: Rat, point: Vector3, damage: number): void {
+  /** Le pega a una rata; devuelve true si la mató. */
+  private strike(rat: Rat, point: Vector3, damage: number): boolean {
+    if (rat.health <= 0) return false; // ya murió en una explosión en cadena de este mismo cuadro
     const critical = Math.random() < (this.weapon.critChance ?? 0);
     const killed = this.rats.damage(rat, damage * (critical ? CRIT_MULTIPLIER : 1));
     this.onHit(point, killed, critical);
+    const blast = this.weapon.deathBlast;
+    if (killed && blast) this.explode(rat.sprite.position.clone(), blast.radius, blast.damage);
+    return killed;
   }
 
   /** Le pega a todas las ratas que toca la explosión. */
@@ -140,6 +162,7 @@ export class WeaponSystem {
   clear(): void {
     this.releaseTrigger();
     this.cooldown = 0;
+    this.backTimer = 0;
     for (const p of this.projectiles) p.mesh.dispose();
     this.projectiles.length = 0;
   }
@@ -153,21 +176,41 @@ export class WeaponSystem {
     // getDirection: convierte un eje local a mundo. En Babylon "adelante" es +Z (mano izquierda).
     const forward = camera.getDirection(Vector3.Forward());
     const right = camera.getDirection(Vector3.Right());
-    const { projectiles, damage, spread, extraProjectiles = 0, extraDamage = 0 } = this.weapon;
+    const { projectiles, damage, spread, extraProjectiles = 0, extraDamage = 0, backEvery = 0 } = this.weapon;
     for (let i = 0; i < projectiles + extraProjectiles; i++) {
       // El primero va siempre a la mira; los demás se abren alternando lados: 0, +1, -1, +2...
       const angle = Math.ceil(i / 2) * (i % 2 === 1 ? 1 : -1) * spread;
       const direction = forward.scale(Math.cos(angle)).addInPlace(right.scale(Math.sin(angle)));
       this.launch(direction, i < projectiles ? damage : extraDamage); // los de más quedan en las puntas
     }
+    const behind = backEvery > 0 && this.backTimer <= 0 && this.nearestBehind(forward);
+    if (behind) {
+      this.backTimer = backEvery;
+      this.launch(behind.sprite.position.subtract(camera.position).normalize(), damage, false); // no sale del caño
+    }
   }
 
-  private launch(direction: Vector3, damage: number): void {
+  /** Espejito: la más cercana de las que están a espaldas del jugador, que no las puede apuntar. */
+  private nearestBehind(forward: Vector3): Rat | null {
+    let nearest: Rat | null = null;
+    let best = Infinity;
+    for (const rat of this.rats.rats) {
+      const { x, z } = rat.sprite.position;
+      const distance = Math.hypot(x, z);
+      if (x * forward.x + z * forward.z < 0 && distance < best) {
+        nearest = rat;
+        best = distance;
+      }
+    }
+    return nearest;
+  }
+
+  private launch(direction: Vector3, damage: number, fromMuzzle = true): void {
     const { projectileSpeed, projectile } = this.weapon;
     const mesh = createProjectile(this.scene, projectile);
     // La bala real sale del centro de la cámara, así pega justo en la mira; el dibujo sale del caño.
     const position = this.player.camera.position.add(direction.scale(MUZZLE_OFFSET));
-    const drawOffset = this.muzzle()?.subtract(position) ?? Vector3.Zero();
+    const drawOffset = (fromMuzzle && this.muzzle()?.subtract(position)) || Vector3.Zero();
     mesh.position = position.add(drawOffset);
     mesh.lookAt(mesh.position.add(direction)); // punta hacia adelante
     const velocity = direction.scale(projectileSpeed);
@@ -182,6 +225,7 @@ export class WeaponSystem {
       age: 0,
       struck: this.weapon.returns ? new Set() : undefined,
       returning: false,
+      pierce: this.weapon.pierce ?? 0,
     });
   }
 

@@ -78,6 +78,8 @@ Nivel por defecto (ajustable): **15 oleadas, jefa en la 5, la 10 y la 15**. Unos
   servía: se mata con la vida llena y las jefas pegan todo junto.
 - **Rallador:** cierra el abanico y da críticos (×1,8, X amarilla y campanita). Solo se ofrece si el arma
   tira más de un proyectil, de fábrica o por Salva.
+- **Espejito, Colado, Levadura, Paren la Música, Último Tema, Lista de Invitados y Barra Libre:** números y
+  detalles en `PLAN_NOCHES.md`.
 - Se pierden al morir.
 
 ### Meta-progresión

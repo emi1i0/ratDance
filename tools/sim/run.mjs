@@ -55,6 +55,8 @@ async function main() {
         rows.push({ name: `${WEAPONS[weapon].name} + al azar`, weapon, character, perks: [] });
         for (const [id, perk] of Object.entries(PERKS)) {
           const fan = WEAPONS[weapon].projectiles > 1;
+          if (perk.noSplash && WEAPONS[weapon].splash) continue;
+          if (perk.directHit && (WEAPONS[weapon].splash || WEAPONS[weapon].returns)) continue;
           if (fan ? perk.singleShot : perk.needsFan) continue; // no se lo ofrecerían
           rows.push({ name: `${WEAPONS[weapon].name} + ${perk.name}`, weapon, character, perks: perk.levels.map(() => id) });
         }

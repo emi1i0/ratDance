@@ -33,7 +33,7 @@ export interface InstrumentCue extends SampleCue {
 
 const NOISE_LENGTH = 0.5; // segundos
 
-export type RatCue = "windup" | "enrage" | "peek" | "vip" | "screech" | "scratch" | "silence" | "music";
+export type RatCue = "windup" | "enrage" | "peek" | "vip" | "screech" | "scratch" | "silence" | "music" | "freeze";
 
 export class AudioSystem {
   private ctx: AudioContext | null = null;
@@ -344,6 +344,10 @@ export class AudioSystem {
       return;
     }
     if (cue === "silence") return this.fadeMusic(0);
+    if (cue === "freeze") {
+      this.sweep("sawtooth", 700, 60, 0.45, 0.3); // el tocadiscos se queda sin corriente
+      return this.fadeMusic(0);
+    }
     if (cue === "music") return this.fadeMusic(MUSIC_LEVEL);
     if (cue === "screech") {
       this.sweep("sawtooth", 2400 * jitter(0.08), 3600, 0.12, 0.16);

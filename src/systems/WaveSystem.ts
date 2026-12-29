@@ -9,6 +9,7 @@ export const TOTAL_WAVES = WAVES.length;
 
 export class WaveSystem {
   wave = 0; // 1-based; 0 = todavía no arrancó
+  extraVips = 0; // VIP de más en cada oleada (perk Lista de Invitados)
   private queue: RatTypeId[] = []; // ratas que faltan salir en esta oleada
   private spawnTimer = 0;
   private clearTimer = CLEAR_DELAY;
@@ -50,6 +51,7 @@ export class WaveSystem {
   clear(): void {
     this.wave = 0;
     this.queue = [];
+    this.extraVips = 0;
     this.spawnTimer = 0;
   }
 
@@ -70,6 +72,7 @@ export class WaveSystem {
     for (const [id, count] of Object.entries(def.rats) as [RatTypeId, number][]) {
       for (let i = 0; i < count; i++) this.queue.push(id);
     }
+    for (let i = 0; i < this.extraVips; i++) this.queue.push("vip");
     shuffle(this.queue);
     this.queue = shyInTheMiddle(this.queue);
     this.spawnTimer = 0;

@@ -76,7 +76,7 @@ function play({ weapon, character, perks, skill, seed }: SimOptions, scene: Scen
   let won = false;
   let damageTaken = 0;
 
-  const rats = new RatSystem(scene, player, (type) => run.ratKilled(type), () => {});
+  const rats: RatSystem = new RatSystem(scene, player, (type) => void (run.ratKilled(type) && rats.freeze(run.perks.total("freezeTime"))), () => {});
   const waves: WaveSystem = new WaveSystem(
     rats,
     () => {},
@@ -87,6 +87,7 @@ function play({ weapon, character, perks, skill, seed }: SimOptions, scene: Scen
         const id = next >= 0 ? wanted.splice(next, 1)[0] : run.perks.roll(PERK_CHOICES, run.weapon)[0]?.id;
         if (id) run.takePerk(id);
         weapons.weapon = run.weapon;
+        waves.extraVips = run.perks.total("extraVips");
       }
       waves.next();
     },
@@ -98,6 +99,7 @@ function play({ weapon, character, perks, skill, seed }: SimOptions, scene: Scen
   waves.start();
   while (!won && run.health > 0 && run.survived < MAX_TIME) {
     run.survived += DT;
+    weapons.weapon = run.weapon;
     if (bot.update(DT, rats.rats)) canvas.press();
     else weapons.releaseTrigger();
     waves.update(DT);

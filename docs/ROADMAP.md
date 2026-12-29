@@ -49,7 +49,11 @@ El plan completo de contenido, con su análisis, está en `PLAN_CONTENIDO.md` (p
   se enfurecen (reusar `enraged`). Necesita casi un segundo de aviso, porque se dispara manteniendo.
 - [x] **15 oleadas** — lanzadora en la 5, gemelas en la 10, DJ en la 15; cada rata nueva se presenta en
   su propia oleada. Perk cada 3 oleadas, para que sigan siendo 4 por partida.
-- [ ] **Más perks** — los va a idear el usuario después de jugar unas partidas (ver `posibles_perks.md`).
+- [x] **Más perks** — siete que cambian cómo se juega (ver `PLAN_NOCHES.md`).
+- [ ] **Pasivas de personajes** — `PLAN_NOCHES.md`, hito 2.
+- [ ] **Elegir el próximo tema** — hito 3.
+- [ ] **Ratas con facha** — hito 4.
+- [ ] **Encargos de la Rata Rambo** — hito 5.
 - [x] **Vida por tramo** — las ratas aguantan más desde las oleadas 6 y 11, con menos ratas por oleada.
 - [x] **Menú de pausa** — afiche de boliche: tajos en diagonal, rata gigante, letras recortadas y tarjeta con la
   partida (oleada, vida, equipo y perks). La música sigue, ahogada.

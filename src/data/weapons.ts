@@ -22,6 +22,9 @@ export interface WeaponDef {
   extraProjectiles?: number; // tiros de más, a los costados de los propios del arma
   extraDamage?: number; // daño de cada tiro de más
   critChance?: number; // probabilidad (0 a 1) de que un impacto sea crítico
+  backEvery?: number; // cada cuántos segundos un tiro sale también hacia atrás (0 = nunca)
+  pierce?: number; // a cuántas ratas más le pega un tiro que mata
+  deathBlast?: { damage: number; radius: number }; // explosión de cada rata que muere
   projectile: ProjectileId; // cómo se ve lo que tira
   // Cómo se ve en la mano; sin esto no se ve. `muzzle` es la punta del caño relativa a la cámara.
   view?: {

@@ -24,6 +24,7 @@ const DAMAGE_FLASH_FADE = 2; // opacidad por segundo
 // Al morir o limpiar la oleada el jugador suele seguir clickeando: los botones esperan un poco
 // para que ese click no elija algo sin querer.
 const BUTTONS_DELAY = 800; // ms
+const BLAST_SOUND_GAP = 60; // ms: una cadena de explosiones no suena toda junta
 const MENU_TURN = 0.07; // radianes por segundo que gira la cámara en el menú
 
 // "menu" es la pantalla inicial. Sin mouse capturado no corre la simulación ("paused").
@@ -47,6 +48,7 @@ export class Game {
   private progress = new Progress();
   private run = this.newRun();
   private damageFlash = 0;
+  private nextBlastSound = 0;
 
   private player: PlayerView;
   private rats: RatSystem;
@@ -124,6 +126,9 @@ export class Game {
       },
       (point, radius) => {
         this.effects.explode(point, radius);
+        const now = performance.now();
+        if (now < this.nextBlastSound) return;
+        this.nextBlastSound = now + BLAST_SOUND_GAP;
         this.audio.explosion();
       },
     );
@@ -156,6 +161,7 @@ export class Game {
     if (this.state !== "playing") return;
 
     this.run.survived += dt;
+    this.weapons.weapon = this.run.weapon; // Último Tema cambia la cadencia según la vida
     this.waves.update(dt);
     const damage = this.rats.update(dt);
     this.weapons.update(dt);
@@ -185,7 +191,7 @@ export class Game {
 
   private onRatKilled(type: RatType): void {
     const before = this.run.health;
-    this.run.ratKilled(type);
+    if (this.run.ratKilled(type)) this.rats.freeze(this.run.perks.total("freezeTime"));
     if (this.run.health > before) {
       this.hud.heal();
       this.audio.heal();
@@ -204,6 +210,7 @@ export class Game {
   private choosePerk(id: PerkId): void {
     this.run.takePerk(id);
     this.weapons.weapon = this.run.weapon;
+    this.waves.extraVips = this.run.perks.total("extraVips");
     // Queda en pausa hasta recapturar el mouse; si el navegador lo rechaza, se ve la pantalla de pausa.
     this.state = "paused";
     this.ui.overlay.querySelectorAll("button").forEach((b) => (b.disabled = true));
@@ -229,7 +236,7 @@ export class Game {
       if (this.state !== "paused") this.startRun();
       this.state = "playing";
       this.audio.resume();
-      this.audio.unmask(this.silent);
+      this.audio.unmask(this.rats.musicOff);
       this.ui.overlay.classList.add("hidden");
     } else if (this.state === "playing") {
       this.state = "paused";

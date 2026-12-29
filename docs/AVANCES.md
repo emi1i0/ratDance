@@ -1,5 +1,29 @@
 # Avances
 
+## 2026-12-29 — Siete perks nuevos
+
+Espejito, Colado, Explosión de Levadura, Paren la Música, Último Tema, Lista de Invitados y Barra Libre.
+Detalle y próximos hitos en `PLAN_NOCHES.md`.
+
+Bot "medio", Cocinero, 100 partidas por casillero (margen de unos 10 puntos). Barra Libre y Paren la Música se midieron
+antes de los últimos retoques a los otros perks.
+
+| Tres niveles del mismo perk, el resto al azar | Lanzaqueso | Escopeta | Ballesta | Vinilo | Tostadora |
+|---|---|---|---|---|---|
+| Todo al azar | 43% | 51% | 54% | 55% | 54% |
+| Espejito | 8% | 17% | 77% | 85% | 41% |
+| Colado | 33% | 54% | 60% | - | - |
+| Explosión de Levadura | 43% | 53% | 85% | 53% | - |
+| Paren la Música | 54% | 55% | 68% | 60% | 50% |
+| Último Tema | 25% | 23% | 58% | 36% | 50% |
+| Lista de Invitados | 65% | 51% | 27% | 49% | 64% |
+| Barra Libre (un nivel) | 61% | 64% | 56% | 57% | 69% |
+
+- Espejito rinde con armas lentas y fuertes. Con el Lanzaqueso, un nivel solo no molesta (40%); los tres, sí.
+- El bot no guarda vida baja para Último Tema: a una persona le puede rendir más.
+- Arreglado: a las congeladas les quedaba prendido el destello del impacto; las que entraban congeladas bailaban; y al
+  volver de la pausa la música sonaba con todas congeladas.
+
 ## 2026-12-29 — Perks y fin de partida
 
 - Los perks se reparten como cartas de papel, con los casilleros del nivel que vas a tener.

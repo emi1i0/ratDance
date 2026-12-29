@@ -17,7 +17,9 @@ export class PerkSystem {
     return (Object.keys(PERKS) as PerkId[])
       .map((id) => ({ id, level: (this.levels.get(id) ?? 0) + 1 }))
       .filter(({ id, level }) => {
-        const { levels, needsFan, singleShot } = PERKS[id];
+        const { levels, needsFan, singleShot, directHit, noSplash } = PERKS[id];
+        if (noSplash && weapon.splash) return false;
+        if (directHit && (weapon.splash || weapon.returns)) return false;
         return level <= levels.length && (projectiles > 1 || !needsFan) && (weapon.projectiles === 1 || !singleShot);
       });
   }
@@ -58,6 +60,9 @@ export class PerkSystem {
       extraProjectiles: this.total("projectiles"),
       extraDamage: damage * this.total("extraDamage"),
       critChance: this.total("critChance"),
+      backEvery: this.total("backEvery"),
+      pierce: this.total("pierce"),
+      deathBlast: this.total("blastDamage") > 0 ? { damage: this.total("blastDamage"), radius: this.total("blastRadius") } : undefined,
     };
   }
 }

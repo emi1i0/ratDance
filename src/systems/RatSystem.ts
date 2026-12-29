@@ -88,6 +88,7 @@ export class RatSystem {
   private manager: SpriteManager;
   private lastHole = -1;
   private silence = 0; // segundos que faltan para que vuelva la música
+  private safe = false; // la cortó el perk del jugador: se puede disparar
 
   /** `onKill` se llama en toda muerte, sin importar qué la causó; `onCue`, cuando una avisa algo con sonido. */
   constructor(
@@ -107,6 +108,15 @@ export class RatSystem {
 
   /** Mueve las ratas y devuelve el daño total que le hicieron al jugador en este frame. */
   update(dt: number): number {
+    // Va antes del corte de música: a las congeladas también se les apaga el destello de un impacto.
+    for (const rat of this.alive) {
+      if (rat.flash > 0) {
+        rat.flash -= dt;
+      } else {
+        rat.emerging = Math.max(0, rat.emerging - dt);
+        rat.sprite.color = currentColor(rat);
+      }
+    }
     if (this.silence > 0) {
       this.silence -= dt;
       if (this.silence > 0) return 0; // todas congeladas
@@ -115,13 +125,6 @@ export class RatSystem {
     let damage = 0;
     // Se copia la lista: las que se escapan se sacan de la original mientras la recorremos.
     for (const rat of [...this.alive]) {
-      if (rat.flash > 0) {
-        rat.flash -= dt;
-      } else {
-        rat.emerging = Math.max(0, rat.emerging - dt);
-        rat.sprite.color = currentColor(rat);
-      }
-
       if (rat.leap) {
         updateLeap(rat, dt);
         continue;
@@ -278,6 +281,7 @@ export class RatSystem {
       ceiling: false,
     };
     sprite.color = currentColor(rat);
+    if (this.silence > 0) setStill(rat, true); // entra con la música cortada
     this.alive.push(rat);
     return rat;
   }
@@ -329,23 +333,38 @@ export class RatSystem {
     return true;
   }
 
+  /** Congela a todas a favor del jugador: a diferencia del silencio de la DJ, disparar no las enfurece. */
+  freeze(duration: number): void {
+    if (this.silence > 0 || this.alive.length === 0) return;
+    this.silence = duration;
+    this.safe = true;
+    for (const rat of this.alive) setStill(rat, true);
+    this.onCue("freeze");
+  }
+
   private endSilence(): void {
     this.silence = 0;
+    this.safe = false;
     for (const rat of this.alive) setStill(rat, false);
     this.onCue("music");
   }
 
   /** Lo llama el arma con cada disparo: hacer ruido en el silencio enfurece a todas menos a la jefa. */
   hearShot(): void {
-    if (this.silence <= 0) return;
+    if (this.silence <= 0 || this.safe) return;
     for (const rat of this.alive) rat.enraged ||= !rat.type.boss;
     this.endSilence();
     this.onCue("enrage");
   }
 
-  /** Si está cortada la música. */
-  get silent(): boolean {
+  /** Si la música está cortada, por la DJ o por el perk. */
+  get musicOff(): boolean {
     return this.silence > 0;
+  }
+
+  /** Si la DJ cortó la música: disparar tiene castigo. */
+  get silent(): boolean {
+    return this.silence > 0 && !this.safe;
   }
 
   /** Una ratonera al azar, nunca dos veces seguidas la misma. Devuelve la pared y el punto en el piso. */
@@ -381,6 +400,7 @@ export class RatSystem {
 
   clear(): void {
     this.silence = 0;
+    this.safe = false;
     for (const rat of this.alive) rat.sprite.dispose();
     this.alive.length = 0;
   }
