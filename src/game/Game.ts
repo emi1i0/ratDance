@@ -1,4 +1,5 @@
 import type { Scene } from "@babylonjs/core/scene";
+import { Party } from "../scene/party";
 import { PlayerView } from "../systems/PlayerView";
 import { RatSystem } from "../systems/RatSystem";
 import { TOTAL_WAVES, WaveSystem } from "../systems/WaveSystem";
@@ -23,6 +24,7 @@ const DAMAGE_FLASH_FADE = 2; // opacidad por segundo
 // Al morir o limpiar la oleada el jugador suele seguir clickeando: los botones esperan un poco
 // para que ese click no elija algo sin querer.
 const BUTTONS_DELAY = 800; // ms
+const MENU_TURN = 0.07; // radianes por segundo que gira la cámara en el menú
 
 // "menu" es la pantalla inicial. Sin mouse capturado no corre la simulación ("paused").
 // "perkChoice": cada PERK_EVERY oleadas, simulación congelada y mouse libre para elegir.
@@ -56,6 +58,8 @@ export class Game {
   private audio = new AudioSystem();
   private hud: Hud;
   private armory: Armory;
+  private party: Party; // las ratas que bailan en el menú
+  private calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   constructor(private scene: Scene, canvas: HTMLCanvasElement, private ui: GameUI) {
     this.hud = new Hud(ui.hud);
@@ -91,9 +95,9 @@ export class Game {
     ui.overlay.addEventListener("click", (e) => this.onOverlayClick(e));
     window.addEventListener("keydown", (e) => this.onKey(e));
     ui.overlay.addEventListener("focusin", () => this.audio.menuMove());
-    // En la pausa y la armería el mouse y las flechas mueven la misma selección: nunca hay dos opciones marcadas.
+    // En el menú, la pausa y la armería el mouse y las flechas mueven la misma selección: nunca hay dos opciones marcadas.
     ui.overlay.addEventListener("mouseover", (e) => {
-      if (this.state === "paused" || this.state === "armory") (e.target as HTMLElement).closest("button")?.focus();
+      if (["menu", "paused", "armory"].includes(this.state)) (e.target as HTMLElement).closest("button")?.focus();
     });
     // El panel de opciones es una sub-pantalla de menú y pausa, con su botón para volver.
     ui.settings.insertAdjacentHTML("beforeend", `<div class="menu"><button data-action="back">Volver</button></div>`);
@@ -125,6 +129,7 @@ export class Game {
         this.audio.explosion();
       },
     );
+    this.party = new Party(scene);
     this.armory = new Armory(scene.getEngine(), this.player, this.progress, this.audio, ui.overlay, (kind, html) => this.showOverlay(kind, html));
     this.showMenu();
   }
@@ -142,7 +147,14 @@ export class Game {
   update(dt: number): void {
     this.damageFlash = Math.max(0, this.damageFlash - DAMAGE_FLASH_FADE * dt);
     this.ui.damage.style.opacity = String(this.damageFlash);
+    if (this.state === "menu") {
+      const { rotation } = this.player.camera;
+      rotation.x *= Math.exp(-3 * dt); // si venías mirando para arriba, vuelve al frente
+      if (!this.calm) rotation.y += MENU_TURN * dt;
+    }
     if (this.state === "armory") this.armory.update(dt);
+    this.party.setVisible(this.state === "menu" || this.armory.flying);
+    this.party.update(dt, this.armory.flying);
     if (this.state !== "playing") return;
 
     this.run.survived += dt;

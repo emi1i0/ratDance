@@ -55,7 +55,9 @@ El plan completo de contenido, con su análisis, está en `PLAN_CONTENIDO.md` (p
   partida (oleada, vida, equipo y perks). La música sigue, ahogada.
 - [x] **Armería** — "Jugar" entra por una ratonera al cuartito de la Rata Rambo: arma y personaje sobre una lata
   giratoria, con ficha y barras. Reemplaza a la tienda; "Reintentar" no pasa por ahí y "Cambiar equipo" sí.
-- [ ] **Menú principal** — el mismo estilo en la pantalla de inicio.
+- [x] **Menú principal** — título en letras recortadas al compás, cámara que gira y ratas bailando en la pista; al
+  darle a "Jugar" se abren para dejarte pasar.
+- [ ] **Perks y fin de partida** — llevarles el mismo estilo: son las pantallas que quedan con el anterior.
 - [ ] **Balance** — ajustar vida, cantidad de ratas, armas, personajes y precios según esas partidas.
 - [x] **Detalles** — efecto al curarse y chillido de las corredoras al asomarse.
 

@@ -1,5 +1,10 @@
 # Avances
 
+## 2026-12-29 — Menú principal
+
+- Una multitud de ratas baila sincronizada alrededor (`scene/party.ts`, solo decorado) mientras la cámara gira lento.
+- "Jugar" hace que se abran hacia los costados y la cámara pase volando a la ratonera.
+
 ## 2026-12-29 — Armería
 
 - "Jugar" vuela hacia la ratonera grande y entra al cuartito de la Rata Rambo (cualquier tecla o click lo saltea).

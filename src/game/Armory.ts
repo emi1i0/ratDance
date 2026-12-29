@@ -47,6 +47,11 @@ export class Armory {
     return this.view.scene;
   }
 
+  /** Volando hacia la ratonera. */
+  get flying(): boolean {
+    return this.tunnel !== null;
+  }
+
   /** Desde el menú se llega volando hacia la ratonera; `direct` va derecho al cuartito. */
   enter(direct: boolean): void {
     if (direct || matchMedia("(prefers-reduced-motion: reduce)").matches) return this.arrive();

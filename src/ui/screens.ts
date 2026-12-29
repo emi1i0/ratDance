@@ -7,13 +7,15 @@ import type { PerkChoice } from "../systems/PerkSystem";
 
 // HTML de las pantallas del overlay. Los botones llevan `data-action`; `Game` atiende los clicks.
 
+/** La fiesta de fondo queda a la vista: el afiche es solo una franja arriba y las opciones. */
 export const menuScreen = (): string =>
-  `<h1 class="sign">ratDance</h1>` +
-  `<div class="menu">` +
-  `<button data-action="armory">Jugar</button>` +
-  `<button data-action="options">Opciones</button>` +
+  `<div class="shapes band"><i></i><i></i><i></i></div>` +
+  `<h1 class="title" aria-label="ratDance">${cutout("ratDance")}</h1>` +
+  `<div class="poster">` +
+  posterButton("armory", "Jugar") +
+  posterButton("options", "Opciones") +
   `</div>` +
-  `<p class="controls">Mouse: apuntar · Click (mantener): disparar · Esc: pausa</p>`;
+  `<p class="controls">Mouse: apuntar · Click: disparar · Esc: pausa</p>`;
 
 /** Afiche de boliche: formas en diagonal, la rata gigante, opciones en letras recortadas y tu partida. */
 export const pauseScreen = (run: Run, wave: number, totalWaves: number): string =>
