@@ -1,5 +1,12 @@
 # Avances
 
+## 2026-12-29 — Perks y fin de partida
+
+- Los perks se reparten como cartas de papel, con los casilleros del nivel que vas a tener.
+- El fin de partida es el afiche de la pausa: rojo si perdiste; verde y con la rata patas para arriba si ganaste.
+  Muestra también tiempo, queso total, equipo y perks.
+- El HUD se oculta en todas las pantallas. "Cambiar equipo" ahora se llama "Armería".
+
 ## 2026-12-29 — Menú principal
 
 - Una multitud de ratas baila sincronizada alrededor (`scene/party.ts`, solo decorado) mientras la cámara gira lento.

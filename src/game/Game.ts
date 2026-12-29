@@ -95,10 +95,8 @@ export class Game {
     ui.overlay.addEventListener("click", (e) => this.onOverlayClick(e));
     window.addEventListener("keydown", (e) => this.onKey(e));
     ui.overlay.addEventListener("focusin", () => this.audio.menuMove());
-    // En el menú, la pausa y la armería el mouse y las flechas mueven la misma selección: nunca hay dos opciones marcadas.
-    ui.overlay.addEventListener("mouseover", (e) => {
-      if (["menu", "paused", "armory"].includes(this.state)) (e.target as HTMLElement).closest("button")?.focus();
-    });
+    // El mouse y las flechas mueven la misma selección: nunca hay dos opciones marcadas.
+    ui.overlay.addEventListener("mouseover", (e) => (e.target as HTMLElement).closest("button")?.focus());
     // El panel de opciones es una sub-pantalla de menú y pausa, con su botón para volver.
     ui.settings.insertAdjacentHTML("beforeend", `<div class="menu"><button data-action="back">Volver</button></div>`);
     ui.settings.querySelector("button")?.addEventListener("click", () => {
@@ -199,7 +197,7 @@ export class Game {
   private offerPerks(): void {
     this.state = "perkChoice"; // antes de soltar el mouse, para que onLockChange no lo tome como pausa
     document.exitPointerLock();
-    this.showOverlay("perks", perkScreen(this.run.perks.roll(PERK_CHOICES, this.run.weapon)));
+    this.showOverlay("perks", perkScreen(this.run.perks.roll(PERK_CHOICES, this.run.weapon), this.waves.wave));
     this.enableButtonsSoon();
   }
 
@@ -246,11 +244,7 @@ export class Game {
     document.exitPointerLock();
     if (!won) this.audio.gameOver(); // música ahogada + "trombón triste" con el sonido de game over
     this.progress.earn(this.run.money);
-    const seconds = Math.floor(this.run.survived);
-    this.showOverlay(
-      won ? "victory" : "gameOver",
-      endScreen(won, { wave: this.waves.wave, seconds, kills: this.run.kills, money: this.run.money, total: this.progress.cheese }),
-    );
+    this.showOverlay(won ? "victory" : "gameOver", endScreen(won, this.run, this.waves.wave, TOTAL_WAVES, this.progress.cheese));
     this.enableButtonsSoon();
   }
 
@@ -362,10 +356,8 @@ export class Game {
     this.ui.overlay.dataset.kind = kind; // el CSS cambia el estilo según el tipo
     this.ui.overlay.innerHTML = html;
     this.ui.overlay.classList.remove("hidden");
-    const noRun = kind === "menu" || kind === "tunnel" || kind === "armory";
-    if (noRun) this.weaponView.show(null);
-    // Sin partida el HUD mostraría valores viejos, y la pausa ya trae sus datos.
-    this.ui.hud.classList.toggle("hidden", noRun || kind === "pause");
+    if (kind === "menu" || kind === "tunnel" || kind === "armory") this.weaponView.show(null);
+    this.ui.hud.classList.add("hidden"); // vuelve al capturar el mouse; las pantallas traen sus propios datos
     this.showOptions(false);
   }
 }

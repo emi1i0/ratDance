@@ -22,6 +22,7 @@
   --disco-magenta: #ff2bd6;
   --disco-cyan: #2ef2ff;
   --hard-shadow: 4px 4px 0 var(--ink);
+  --poster: var(--disco-magenta); /* color de los afiches; el fin de partida lo cambia */
   --font-hud: "Press Start 2P", monospace;
   --font-sign: "Monoton", "Press Start 2P", sans-serif;
 }
@@ -341,16 +342,6 @@ body {
 #overlay p { margin: 0; }
 #overlay .hint { animation: low-pulse 1.2s steps(2) infinite; }
 
-/* Game over: el neón titila y se sacude. */
-#overlay[data-kind="gameOver"] h1 { animation: neon-fail 1.6s steps(1) infinite; }
-@keyframes neon-fail {
-  0%   { filter: none; transform: rotate(-2deg); }
-  30%  { filter: hue-rotate(120deg); transform: rotate(1deg) translateX(3px); }
-  34%  { opacity: 0.2; }
-  38%  { opacity: 1; filter: hue-rotate(200deg); }
-  70%  { filter: hue-rotate(280deg); transform: rotate(2deg) translateX(-3px); }
-}
-
 /* Botones: bloques de queso con sombra dura; al pasar el mouse, neón de discoteca. */
 .menu {
   display: flex;
@@ -382,52 +373,17 @@ body {
   box-shadow: var(--hard-shadow);
   transform: none;
 }
-/* Elección de perk: los mismos botones de queso, en formato tarjeta. */
-.perks { align-items: stretch; }
-.perks button {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 250px;
-  padding: 20px 16px;
-  line-height: 1.5;
-  text-align: center;
-}
-.perks small { font-size: 10px; }
-.perks strong { font-size: 16px; font-weight: 400; }
-.perks span { font-size: 12px; }
-.perks em {
-  margin-top: auto; /* las frases quedan alineadas abajo */
-  font-size: 9px;
-  font-style: normal;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 8px 32px;
-  margin: 0;
-  padding: 16px 24px;
-  text-align: left;
-}
-.stats dt { color: var(--rat-pink); }
-.stats dd {
-  margin: 0;
-  text-align: right;
-  color: var(--cheese);
-}
-
-/* ---------- Pausa: afiche de boliche ---------- */
+/* ---------- Pausa y fin de partida: afiche de boliche ---------- */
 
 /* El juego queda atrás en blanco y negro, como una foto impresa. */
-body:has(#overlay[data-kind="pause"]:not(.hidden)) #renderCanvas { filter: grayscale(1) contrast(1.4) brightness(0.8); }
-body:has(#overlay:is([data-kind="menu"], [data-kind="pause"], [data-kind="armory"], [data-kind="tunnel"]):not(.hidden)) #crosshair { display: none; }
+body:has(#overlay:is([data-kind="pause"], [data-kind="perks"], [data-kind="gameOver"], [data-kind="victory"]):not(.hidden)) #renderCanvas { filter: grayscale(1) contrast(1.4) brightness(0.8); }
+body:has(#overlay:not(.hidden)) #crosshair { display: none; }
 
-#overlay[data-kind="pause"]:not(.hidden) {
+#overlay:is([data-kind="pause"], [data-kind="gameOver"], [data-kind="victory"]):not(.hidden) {
   display: block;
   overflow: hidden;
   text-align: left;
-  background: radial-gradient(circle, color-mix(in srgb, var(--disco-magenta) 55%, transparent) 30%, transparent 32%) 0 0 / 10px 10px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--poster) 55%, transparent) 30%, transparent 32%) 0 0 / 10px 10px;
 }
 /* Con Opciones abierto se quedan las formas y la rata. */
 #overlay.options-open > :is(.shapes, .big-rat) { visibility: visible; }
@@ -443,7 +399,7 @@ body:has(#overlay:is([data-kind="menu"], [data-kind="pause"], [data-kind="armory
 .shapes i:nth-child(3) {
   background:
     radial-gradient(circle, rgb(0 0 0 / 0.22) 30%, transparent 33%) 0 0 / 14px 14px,
-    var(--disco-magenta);
+    var(--poster);
   clip-path: polygon(0 0, 52% 0, 33% 100%, 0 100%);
 }
 @keyframes slash {
@@ -547,6 +503,13 @@ body:has(#overlay:is([data-kind="menu"], [data-kind="pause"], [data-kind="armory
 @keyframes jiggle {
   50% { transform: rotate(5deg) translateY(-6%); }
 }
+/* Fin de partida: rojo si perdiste. Si ganaste, verde y la rata patas para arriba. */
+#overlay[data-kind="gameOver"] { --poster: #e8212f; }
+#overlay[data-kind="victory"] { --poster: #18b85a; }
+#overlay[data-kind="victory"] .big-rat { rotate: 180deg; bottom: 2vh; }
+#overlay:is([data-kind="gameOver"], [data-kind="victory"]) .poster h1 { line-height: 1.35; font-size: min(8vh, 4.1vw); }
+#overlay:is([data-kind="gameOver"], [data-kind="victory"]) .poster { gap: 4vh; }
+
 .poster .hint { font-size: max(11px, 1.6vh); }
 
 /* Papel rasgado con los datos de la partida. */
@@ -591,9 +554,9 @@ body:has(#overlay:is([data-kind="menu"], [data-kind="pause"], [data-kind="armory
 .ticket ul { margin: 0; padding: 0; list-style: none; font-size: 0.85em; }
 .ticket li { display: flex; justify-content: space-between; gap: 10px; }
 .ticket li + li { margin-top: 0.8em; }
-.ticket b { display: flex; gap: 0.3em; }
-.ticket b i { width: 1em; height: 1em; border: 2px solid var(--ink); }
-.ticket b .on { background: var(--disco-magenta); }
+.level { display: flex; gap: 0.3em; }
+.level i { width: 1em; height: 1em; border: 2px solid var(--ink); }
+.level .on { background: var(--disco-magenta); }
 
 /* ---------- Menú principal ---------- */
 
@@ -629,6 +592,79 @@ body:has(#overlay:is([data-kind="menu"], [data-kind="pause"], [data-kind="armory
   bottom: 3vh;
   font-size: max(10px, 1.5vh);
 }
+
+/* ---------- Elección de perk ---------- */
+
+#overlay[data-kind="perks"]:not(.hidden) {
+  display: block;
+  overflow: hidden;
+  background: none;
+}
+#overlay[data-kind="perks"] .shapes i:nth-child(1) { clip-path: polygon(0 0, 100% 0, 100% 26%, 0 38%); }
+#overlay[data-kind="perks"] .shapes i:nth-child(2) { clip-path: polygon(0 0, 100% 0, 100% 24.5%, 0 36%); }
+#overlay[data-kind="perks"] .shapes i:nth-child(3) { clip-path: polygon(0 0, 100% 0, 100% 20%, 0 31%); }
+#overlay[data-kind="perks"] .title { top: 14vh; font-size: min(9.5vh, 6vw); }
+.cards {
+  position: absolute;
+  inset: 34vh 0 8vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3.5vw;
+}
+.cards button {
+  position: relative;
+  width: min(27vw, 24em);
+  padding: 0;
+  font: 400 max(12px, 1.8vh)/1.5 var(--font-hud);
+  color: var(--ink);
+  text-shadow: none;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  rotate: -4deg;
+  transition: transform 130ms cubic-bezier(0.2, 1.8, 0.4, 1);
+  animation: deal 340ms cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+.cards button:nth-child(2) { rotate: 2deg; margin-top: 4vh; animation-delay: 110ms; }
+.cards button:nth-child(3) { rotate: 5deg; animation-delay: 220ms; }
+@keyframes deal {
+  from { transform: translateY(100vh) rotate(-50deg); }
+}
+/* La misma mancha de queso de los botones del afiche. */
+.cards button::before {
+  content: "";
+  position: absolute;
+  inset: -2.6em -2.4em;
+  background: var(--cheese);
+  clip-path: polygon(0 38%, 8% 12%, 21% 22%, 34% 0, 47% 9%, 63% 1%, 74% 10%, 90% 4%, 95% 34%, 100% 58%, 95% 72%, 97% 95%, 76% 92%, 62% 100%, 49% 93%, 31% 99%, 20% 91%, 4% 96%, 5% 62%);
+  transform: scale(0);
+  transition: transform 150ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.cards button:focus { outline: none; transform: translateY(-2vh) scale(1.1); z-index: 1; }
+.cards button:focus::before { transform: scale(1); }
+.paper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2em;
+  min-height: 21em;
+  padding: 2.4em 1.5em 2em;
+  box-sizing: border-box;
+  background: #fff4d6;
+  clip-path: polygon(0 2%, 9% 0, 22% 2%, 37% 0, 52% 2%, 68% 0, 83% 2%, 100% 0, 98% 34%, 100% 66%, 98% 98%, 84% 100%, 69% 98%, 51% 100%, 33% 98%, 16% 100%, 1% 98%, 2% 50%);
+}
+.paper small {
+  padding: 0.5em 0.8em;
+  font-size: 0.9em;
+  line-height: 1;
+  color: #fff;
+  background: var(--ink);
+  rotate: -4deg;
+}
+.paper strong { font-size: 1.35em; font-weight: 400; line-height: 1.35; }
+.paper em { margin-top: auto; font-size: 0.75em; font-style: normal; } /* las frases quedan alineadas abajo */
 
 /* ---------- Armería ---------- */
 
@@ -798,9 +834,9 @@ body:has(#overlay:is([data-kind="menu"], [data-kind="pause"], [data-kind="armory
   #hud .money.bump,
   #hud .health.low .health-text,
   #overlay .hint,
-  #overlay[data-kind="gameOver"] h1,
   .shapes i,
   .big-rat,
+  .cards button,
   .ticket,
   .bars i,
   #overlay ~ #settings,

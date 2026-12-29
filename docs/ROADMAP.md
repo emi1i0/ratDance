@@ -54,10 +54,10 @@ El plan completo de contenido, con su análisis, está en `PLAN_CONTENIDO.md` (p
 - [x] **Menú de pausa** — afiche de boliche: tajos en diagonal, rata gigante, letras recortadas y tarjeta con la
   partida (oleada, vida, equipo y perks). La música sigue, ahogada.
 - [x] **Armería** — "Jugar" entra por una ratonera al cuartito de la Rata Rambo: arma y personaje sobre una lata
-  giratoria, con ficha y barras. Reemplaza a la tienda; "Reintentar" no pasa por ahí y "Cambiar equipo" sí.
+  giratoria, con ficha y barras. Reemplaza a la tienda; "Reintentar" no pasa por ahí y "Armería", en el fin de partida, sí.
 - [x] **Menú principal** — título en letras recortadas al compás, cámara que gira y ratas bailando en la pista; al
   darle a "Jugar" se abren para dejarte pasar.
-- [ ] **Perks y fin de partida** — llevarles el mismo estilo: son las pantallas que quedan con el anterior.
+- [x] **Perks y fin de partida** — perks como papeles repartidos; el final es el afiche en rojo o, si ganaste, en verde.
 - [ ] **Balance** — ajustar vida, cantidad de ratas, armas, personajes y precios según esas partidas.
 - [x] **Detalles** — efecto al curarse y chillido de las corredoras al asomarse.
 

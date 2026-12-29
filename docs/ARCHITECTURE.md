@@ -85,7 +85,7 @@ Sin clases por estado hasta que haga falta.
 
 **Estado actual (hito 9):** existen `menu` (pantalla inicial: "Jugar" y "Opciones"; sin HUD, con `scene/party.ts` bailando de fondo),
 `paused` ("Seguir", "Opciones" y "Menú", más los datos de la partida: el HUD se oculta; Opciones es un panel que tapa el menú y vuelve con
-"Volver"), `playing` y `gameOver` (cubre derrota y victoria; botones "Reintentar" y "Menú").
+"Volver"), `playing` y `gameOver` (cubre derrota y victoria; botones "Reintentar", "Armería" y "Menú").
 "Menú" solo limpia la escena (`clearRun`); la partida arranca (`startRun`, oleada 1 con su
 cartel) al capturar el mouse desde `menu` o `gameOver`. Ratas, oleadas, arma y personaje ya salen
 de `src/data/` (valores placeholder).
