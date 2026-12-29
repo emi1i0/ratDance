@@ -35,7 +35,7 @@ engine.runRenderLoop(() => {
   // getDeltaTime(): ms desde el frame anterior; lo acotamos para evitar saltos tras cambiar de pestaña.
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
   game.update(dt);
-  updateEnvironment(dt, game.silent);
+  updateEnvironment(dt, game.silent, game.blackout);
   game.currentScene.render();
 });
 window.addEventListener("resize", resize);

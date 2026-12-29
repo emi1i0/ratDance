@@ -1,5 +1,15 @@
 # Avances
 
+## 2026-12-29 — Elegir el próximo tema
+
+- Antes de las oleadas 9, 12 y 14 se elige entre dos temas: uno tranquilo y uno bravo. Detalle en `PLAN_NOCHES.md`.
+- Apagón: uno de los tres focos hace de linterna (los materiales ya usan sus cuatro luces).
+- `npm run sim -- temas` juega cada tema las tres veces que se elige. Bot "medio", 60 partidas por arma, promedio de
+  las cinco: Tranquila 75%, Gordas 82%, Conga 81%, Apagón 81%, Hora Loca 61%.
+- El bot tampoco ve a las ratas a oscuras, pero no se pone nervioso: a una persona el Apagón le va a costar más.
+- Arreglado: en Firefox, a veces el fondo no pasaba a blanco y negro detrás de las tarjetas (`:has` no se
+  recalculaba). Ahora `Game` marca la pantalla en `body[data-screen]`.
+
 ## 2026-12-29 — Pasivas de los personajes
 
 - **Cocinero:** empieza con un perk al azar (nunca Barra Libre); el cartel de la oleada 1 dice cuál.

@@ -3,6 +3,7 @@
 //   npm run sim                      armas, con perks al azar
 //   npm run sim -- perks             cada arma concentrada en cada perk
 //   npm run sim -- personajes        cada arma con cada personaje
+//   npm run sim -- temas             cada arma con cada tema en todas las que se elige
 //
 // Opciones: --runs=200  --skill=novato|medio|bueno|perfecto  --weapon=ID  --character=ID
 //           --perks=volley,volley,cheddar (los busca en ese orden)
@@ -25,7 +26,7 @@ async function main() {
   const dir = mkdtempSync(join(tmpdir(), "ratdance-sim-"));
   try {
     const bundle = await build(dir);
-    const { WEAPONS, CHARACTERS, PERKS, SKILLS } = await import(bundle);
+    const { WEAPONS, CHARACTERS, PERKS, SKILLS, THEMES } = await import(bundle);
     const pick = (name, all) => {
       if (!flags[name]) return Object.keys(all);
       return flags[name].split(",").map((id) => {
@@ -50,6 +51,10 @@ async function main() {
         for (const character of pick("character", CHARACTERS)) {
           rows.push({ name: `${WEAPONS[weapon].name} + ${CHARACTERS[character].name}`, weapon, character, perks: fixedPerks });
         }
+      } else if (mode === "temas") {
+        for (const [theme, { name }] of Object.entries(THEMES)) {
+          rows.push({ name: `${WEAPONS[weapon].name} + ${name}`, weapon, character: flags.character ?? "cook", perks: fixedPerks, theme });
+        }
       } else if (mode === "perks") {
         const character = flags.character ?? "cook";
         rows.push({ name: `${WEAPONS[weapon].name} + al azar`, weapon, character, perks: [] });
@@ -60,7 +65,7 @@ async function main() {
           if (fan ? perk.singleShot : perk.needsFan) continue; // no se lo ofrecerían
           rows.push({ name: `${WEAPONS[weapon].name} + ${perk.name}`, weapon, character, perks: perk.levels.map(() => id) });
         }
-      } else throw new Error(`Modo "${mode}" desconocido. Usá: armas, perks o personajes`);
+      } else throw new Error(`Modo "${mode}" desconocido. Usá: armas, perks, personajes o temas`);
     }
     pick("character", CHARACTERS); // valida el id también en los modos que usan uno solo
 

@@ -40,6 +40,10 @@ const LEADER_TINT: RatType["tint"] = [1.5, 1.4, 1.1];
 const DROP_DISTANCE = 11;
 const DROP_LANDING = 5;
 const SHY_ALPHA = 0.6;
+// Apagón.
+const NIGHT_DISTANCE = 10; // más lejos que esto, solo con la linterna
+const NIGHT_ALPHA = 0.12;
+export const BEAM_ANGLE = 0.3; // radianes de la mira al borde de la luz
 // Tímida: avanza en zigzag, así al volver a mirar no está donde la dejaste.
 const SHY_ANGLE = 0.8; // radianes que se desvía a cada lado
 const SHY_LEG = 4; // cuánto se acerca antes de cambiar de lado
@@ -86,6 +90,7 @@ const reachDistance = (type: RatType) => 1.2 + type.size * 0.2;
 
 /** Ratas que van hacia el jugador (en el origen) y le hacen daño al llegar. */
 export class RatSystem {
+  dark = false; // apagón: las lejanas casi no se ven fuera de la linterna; lo cambia WaveSystem
   healthScale = 1; // multiplica la vida de las que salen, salvo las jefas; lo cambia WaveSystem
   private alive: Rat[] = [];
   private manager: SpriteManager;
@@ -118,6 +123,7 @@ export class RatSystem {
       } else {
         rat.emerging = Math.max(0, rat.emerging - dt);
         rat.sprite.color = currentColor(rat);
+        if (this.dark) rat.sprite.color.a *= this.visibility(rat);
       }
     }
     if (this.silence > 0) {
@@ -143,6 +149,17 @@ export class RatSystem {
       else damage += rat.type.damagePerSecond * dt;
     }
     return damage;
+  }
+
+  /** Cuánto se ve una rata en el apagón: entera si está cerca o en la linterna, con bordes suaves. */
+  private visibility(rat: Rat): number {
+    const { camera } = this.player;
+    const { position } = rat.sprite;
+    const near = clamp01((NIGHT_DISTANCE - Math.hypot(position.x, position.z)) / 2);
+    const toRat = position.subtract(camera.position).normalize();
+    const off = Math.acos(Math.min(1, Vector3.Dot(toRat, camera.getDirection(Vector3.Forward()))));
+    const lit = clamp01((BEAM_ANGLE - off) / 0.08);
+    return Math.max(NIGHT_ALPHA, near, lit);
   }
 
   /** Avanza `step` hacia su destino; devuelve true si ya llegó. */

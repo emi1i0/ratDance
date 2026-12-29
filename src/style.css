@@ -385,8 +385,8 @@ body {
 /* ---------- Pausa y fin de partida: afiche de boliche ---------- */
 
 /* El juego queda atrás en blanco y negro, como una foto impresa. */
-body:has(#overlay:is([data-kind="pause"], [data-kind="perks"], [data-kind="gameOver"], [data-kind="victory"]):not(.hidden)) #renderCanvas { filter: grayscale(1) contrast(1.4) brightness(0.8); }
-body:has(#overlay:not(.hidden)) #crosshair { display: none; }
+body:is([data-screen="pause"], [data-screen="perks"], [data-screen="gameOver"], [data-screen="victory"]) #renderCanvas { filter: grayscale(1) contrast(1.4) brightness(0.8); }
+body[data-screen] #crosshair { display: none; }
 
 #overlay:is([data-kind="pause"], [data-kind="gameOver"], [data-kind="victory"]):not(.hidden) {
   display: block;
@@ -673,6 +673,7 @@ body:has(#overlay:not(.hidden)) #crosshair { display: none; }
   rotate: -4deg;
 }
 .paper strong { font-size: 1.35em; font-weight: 400; line-height: 1.35; }
+.paper .prize { padding: 0.3em 0.6em; background: var(--cheese); }
 .paper em { margin-top: auto; font-size: 0.75em; font-style: normal; } /* las frases quedan alineadas abajo */
 
 /* ---------- Armería ---------- */

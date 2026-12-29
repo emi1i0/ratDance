@@ -1,6 +1,6 @@
 # ratDance — Que cada noche sea distinta
 
-Un hito por vez, en este orden. El 1 y el 2 están hechos y medidos. **Los números de los hitos 3 a 5 son para arrancar: no
+Un hito por vez, en este orden. Los tres primeros están hechos y medidos. **Los números de los hitos 4 y 5 son para arrancar: no
 están probados.** Después de cada hito: `npm run build`, `npm run sim` (y `-- personajes` en el 2), jugar una
 partida y anotar en `AVANCES.md`.
 
@@ -47,27 +47,24 @@ empujón en `RatSystem`. Las jefas no se empujan. A las de la Conga hay que suma
   en el HUD, o nadie va a entender por qué dispara más lento.
 - El perk del Cocinero se tiene que mostrar al arrancar, y el simulador tiene que sortearlo con su semilla.
 
-## 3. Elegir el próximo tema
+## 3. Elegir el próximo tema — hecho
 
 Antes de las oleadas **9, 12 y 14** salen dos afiches y se elige uno. No caen junto a un perk, una jefa ni la
-presentación de una rata nueva. La pantalla puede salir de `perkScreen`.
+presentación de una rata nueva.
 
 | Tema | Qué cambia | Queso de la oleada | Al limpiarla |
 |---|---|---|---|
 | **Noche Tranquila** | Nada | x1 | - |
-| **Hora Loca** | Tamaño x0,6, velocidad x1,35 | x1,5 | +15 de vida |
-| **Noche de Gordas** | Un tercio de las ratas, todas Gorditas | x1,5 | +15 de vida |
-| **Conga General** | Una conga cada 5 ratas de la oleada | x1,75 | +25 de vida |
-| **Apagón** | Focos apagados; las ratas a más de 10 unidades se ven al 25% y cada disparo ilumina 0,15 s | x2 | +30 de vida |
+| **Noche de Gordas** | La mitad de las ratas, todas Gorditas, velocidad x1,3 | x1,5 | - |
+| **Conga General** | Una conga cada 3 ratas de la oleada | x1,5 | - |
+| **Apagón** | A oscuras: se ve lo que está a menos de 10 unidades y lo que ilumina la linterna | x2 | +20 de vida |
+| **Hora Loca** | Tamaño x0,7, velocidad x1,2 | x2 | +30 de vida |
 
-- La vida es lo que más escasea en una partida: da un motivo para arriesgarse aunque sobre el queso.
-- El afiche dice qué cambia y qué paga. Si no, se elige a ciegas.
-- El simulador no se queda a oscuras: el Apagón hay que probarlo a mano.
-- Los afiches salen al azar, siempre uno de x1 o x1,5 y otro de más.
-- Hora Loca y las Gordas se arman con una copia del tipo antes de `spawn` (`{ ...type, size, speed }`): la
-  zona de impacto y la distancia de mordida ya salen de `type.size`.
-- "Que se vean solo los bordes" no se puede con el sprite actual: el tinte oscurece también el borde.
-- Para apagar los focos ya existe el parámetro `dark` de `createEnvironment`.
+- Siempre salen uno de los tres primeros y uno de los dos últimos, sin repetir los jugados mientras queden otros.
+- Con otra cantidad de ratas, salen más o menos espaciadas para que la oleada dure lo mismo.
+- El premio se paga al limpiar la oleada: si perdés en el medio, no se cobra.
+- El Apagón iba a iluminarse con cada disparo. Serían 5 a 7 destellos por segundo (riesgo para personas
+  fotosensibles) y con el Lanzaqueso no estarías nunca a oscuras. La linterna trata igual a todas las armas.
 
 ## 4. Ratas con facha
 

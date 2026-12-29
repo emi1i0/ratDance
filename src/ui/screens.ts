@@ -1,5 +1,6 @@
 import { CHARACTERS } from "../data/characters";
 import { PERKS, type PerkId } from "../data/perks";
+import { THEMES, type ThemeId } from "../data/themes";
 import { WEAPONS } from "../data/weapons";
 import type { Run } from "../game/Run";
 import type { ArmoryItem } from "../scene/armory";
@@ -101,6 +102,28 @@ export const perkScreen = (choices: PerkChoice[], wave: number): string =>
     .join("") +
   `</div>` +
   `<p class="controls">Oleada ${wave} limpia</p>`;
+
+/** Afiches para elegir qué suena en la próxima oleada, con el mismo aspecto que los perks. */
+export const themeScreen = (choices: ThemeId[], wave: number): string =>
+  `<div class="shapes band"><i></i><i></i><i></i></div>` +
+  `<h1 class="title" aria-label="¿Qué suena?">${cutout("¿Qué suena?")}</h1>` +
+  `<div class="cards">` +
+  choices
+    .map((id) => {
+      const { name, text, flavor, cheese, heal } = THEMES[id];
+      return (
+        `<button data-action="theme" data-theme="${id}" disabled><span class="paper">` +
+        `<small>Queso x${String(cheese).replace(".", ",")}</small>` +
+        `<strong>${name}</strong>` +
+        `<span>${text}</span>` +
+        (heal ? `<span class="prize">Al limpiarla: +${heal} de vida</span>` : "") +
+        `<em>${flavor}</em>` +
+        `</span></button>`
+      );
+    })
+    .join("") +
+  `</div>` +
+  `<p class="controls">Sigue la oleada ${wave}</p>`;
 
 /** Armería: el cuartito 3D queda a la vista en el medio. `Armory` completa la ficha, el contador y la frase. */
 export const armoryScreen = (step: ArmoryItem["kind"]): string =>

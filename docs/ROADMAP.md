@@ -51,7 +51,7 @@ El plan completo de contenido, con su análisis, está en `PLAN_CONTENIDO.md` (p
   su propia oleada. Perk cada 3 oleadas, para que sigan siendo 4 por partida.
 - [x] **Más perks** — siete que cambian cómo se juega (ver `PLAN_NOCHES.md`).
 - [x] **Pasivas de personajes** — perk inicial, empujón y racha (`PLAN_NOCHES.md`, hito 2).
-- [ ] **Elegir el próximo tema** — hito 3.
+- [x] **Elegir el próximo tema** — cinco temas, antes de las oleadas 9, 12 y 14 (hito 3).
 - [ ] **Ratas con facha** — hito 4.
 - [ ] **Encargos de la Rata Rambo** — hito 5.
 - [x] **Vida por tramo** — las ratas aguantan más desde las oleadas 6 y 11, con menos ratas por oleada.

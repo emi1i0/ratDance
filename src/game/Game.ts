@@ -9,6 +9,7 @@ import { HitEffects } from "../systems/HitEffects";
 import { AudioSystem } from "../systems/AudioSystem";
 import { DAMAGE_SOUND, GAME_OVER_SOUND, MUSIC } from "../data/audio";
 import { PERKS, type PerkId } from "../data/perks";
+import { THEME_WAVES, type ThemeDef, type ThemeId } from "../data/themes";
 import type { RatType } from "../data/rats";
 import { PERK_CHOICES, PERK_EVERY } from "../data/waves";
 import { Progress } from "../save/progress";
@@ -16,7 +17,7 @@ import { Armory } from "./Armory";
 import { Run } from "./Run";
 import { Hud } from "../ui/hud";
 import { Threats } from "../ui/threats";
-import { endScreen, menuScreen, pauseScreen, perkScreen } from "../ui/screens";
+import { endScreen, menuScreen, pauseScreen, perkScreen, themeScreen } from "../ui/screens";
 import { loadSettings, SettingsPanel } from "../ui/settings";
 
 const DAMAGE_FLASH_OPACITY = 0.6;
@@ -28,10 +29,10 @@ const BLAST_SOUND_GAP = 60; // ms: una cadena de explosiones no suena toda junta
 const MENU_TURN = 0.07; // radianes por segundo que gira la cámara en el menú
 
 // "menu" es la pantalla inicial. Sin mouse capturado no corre la simulación ("paused").
-// "perkChoice": cada PERK_EVERY oleadas, simulación congelada y mouse libre para elegir.
+// "choice": cada PERK_EVERY oleadas, simulación congelada y mouse libre para elegir.
 // "armory": elegir equipo con la Rata Rambo, desde el menú o el fin de partida.
 // "gameOver" cubre el fin de la partida, tanto si moriste como si ganaste.
-type State = "menu" | "armory" | "paused" | "playing" | "perkChoice" | "gameOver";
+type State = "menu" | "armory" | "paused" | "playing" | "choice" | "gameOver";
 
 export interface GameUI {
   overlay: HTMLElement;
@@ -93,7 +94,7 @@ export class Game {
         const gift = wave === 1 && this.run.perks.active[0]; // el que trae el Cocinero
         this.hud.showWaveBanner(wave, gift ? `Trajiste: ${PERKS[gift.id].name}` : notice);
       },
-      () => (this.waves.wave % PERK_EVERY === 0 ? this.offerPerks() : this.waves.next()),
+      () => this.onWaveCleared(),
       () => this.endGame(true),
     );
     this.effects = new HitEffects(scene, ui.hitmarker);
@@ -204,11 +205,36 @@ export class Game {
     this.audio.squeak(type.size);
   }
 
+  /** En el apagón, el escenario queda a oscuras con una linterna. */
+  get blackout(): boolean {
+    return this.rats.dark;
+  }
+
+  private onWaveCleared(): void {
+    const { health } = this.run;
+    this.run.collectTheme();
+    if (this.run.health > health) {
+      this.hud.heal();
+      this.audio.heal();
+    }
+    if (this.waves.wave % PERK_EVERY === 0) this.offerPerks();
+    else if (THEME_WAVES.includes(this.waves.wave + 1)) this.offerThemes();
+    else this.waves.next();
+  }
+
   /** Oleada limpia: congela la partida y muestra las tarjetas. */
   private offerPerks(): void {
-    this.state = "perkChoice"; // antes de soltar el mouse, para que onLockChange no lo tome como pausa
+    this.showChoice(perkScreen(this.run.perks.roll(PERK_CHOICES, this.run.weapon), this.waves.wave));
+  }
+
+  private offerThemes(): void {
+    this.showChoice(themeScreen(this.run.rollThemes(), this.waves.wave + 1));
+  }
+
+  private showChoice(html: string): void {
+    this.state = "choice"; // antes de soltar el mouse, para que onLockChange no lo tome como pausa
     document.exitPointerLock();
-    this.showOverlay("perks", perkScreen(this.run.perks.roll(PERK_CHOICES, this.run.weapon), this.waves.wave));
+    this.showOverlay("perks", html);
     this.enableButtonsSoon();
   }
 
@@ -216,10 +242,15 @@ export class Game {
     this.run.takePerk(id);
     this.weapons.weapon = this.run.weapon;
     this.waves.extraVips = this.run.perks.total("extraVips");
+    this.nextWave();
+  }
+
+  /** Cierra las tarjetas y sigue con la próxima oleada. */
+  private nextWave(theme?: ThemeDef): void {
     // Queda en pausa hasta recapturar el mouse; si el navegador lo rechaza, se ve la pantalla de pausa.
     this.state = "paused";
     this.ui.overlay.querySelectorAll("button").forEach((b) => (b.disabled = true));
-    this.waves.next();
+    this.waves.next(theme);
     this.player.lock(() => this.showPause());
   }
 
@@ -243,6 +274,7 @@ export class Game {
       this.audio.resume();
       this.audio.unmask(this.rats.musicOff);
       this.ui.overlay.classList.add("hidden");
+      delete document.body.dataset.screen;
     } else if (this.state === "playing") {
       this.state = "paused";
       this.showPause();
@@ -321,6 +353,8 @@ export class Game {
       this.player.lock(); // al capturarse el mouse, onLockChange arranca la partida
     } else if (action === "perk") {
       this.choosePerk(button!.dataset.perk as PerkId);
+    } else if (action === "theme") {
+      this.nextWave(this.run.playTheme(button!.dataset.theme as ThemeId));
     } else if (action === "options") {
       this.showOptions(true);
     } else if (action === "armory") {
@@ -368,6 +402,7 @@ export class Game {
     this.ui.overlay.dataset.kind = kind; // el CSS cambia el estilo según el tipo
     this.ui.overlay.innerHTML = html;
     this.ui.overlay.classList.remove("hidden");
+    document.body.dataset.screen = kind; // para lo que está fuera del overlay: el canvas y la mira
     if (kind === "menu" || kind === "tunnel" || kind === "armory") this.weaponView.show(null);
     this.ui.hud.classList.add("hidden"); // vuelve al capturar el mouse; las pantallas traen sus propios datos
     this.showOptions(false);

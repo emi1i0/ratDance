@@ -7,6 +7,7 @@ import { Scene } from "@babylonjs/core/scene";
 import type { CharacterId } from "../../src/data/characters";
 import type { PerkId } from "../../src/data/perks";
 import { PERK_CHOICES, PERK_EVERY } from "../../src/data/waves";
+import { THEME_WAVES, type ThemeDef, type ThemeId } from "../../src/data/themes";
 import type { WeaponId } from "../../src/data/weapons";
 import { Run } from "../../src/game/Run";
 import { PlayerView } from "../../src/systems/PlayerView";
@@ -16,6 +17,7 @@ import { WeaponSystem } from "../../src/systems/WeaponSystem";
 
 export { CHARACTERS } from "../../src/data/characters";
 export { PERKS } from "../../src/data/perks";
+export { THEMES } from "../../src/data/themes";
 export { WEAPONS } from "../../src/data/weapons";
 
 Logger.LogLevels = Logger.WarningLogLevel | Logger.ErrorLogLevel; // sin el saludo de cada motor
@@ -44,6 +46,8 @@ export interface SimOptions {
   character: CharacterId;
   /** Perks que busca, en orden: los toma siempre que le toque elegir. Después, cartas al azar. */
   perks: PerkId[];
+  /** Tema que pone siempre que le toque elegir; sin esto, uno de los dos afiches al azar. */
+  theme?: ThemeId;
   skill: string;
   seed: number;
 }
@@ -68,7 +72,7 @@ export function simulate(options: SimOptions): SimResult {
   }
 }
 
-function play({ weapon, character, perks, skill, seed }: SimOptions, scene: Scene): SimResult {
+function play({ weapon, character, perks, theme, skill, seed }: SimOptions, scene: Scene): SimResult {
   const canvas = fakeCanvas();
   const player = new PlayerView(scene, canvas.element, () => {});
   const run = new Run(weapon, character);
@@ -81,15 +85,18 @@ function play({ weapon, character, perks, skill, seed }: SimOptions, scene: Scen
     rats,
     () => {},
     () => {
+      run.collectTheme();
+      let next: ThemeDef | null = null;
+      if (THEME_WAVES.includes(waves.wave + 1)) next = run.playTheme(theme ?? run.rollThemes()[Math.random() < 0.5 ? 0 : 1]);
       if (waves.wave % PERK_EVERY === 0) {
         const offered = run.perks.available(run.weapon).map((perk) => perk.id);
-        const next = wanted.findIndex((id) => offered.includes(id)); // el Rallador, por ejemplo, puede no estar aún
-        const id = next >= 0 ? wanted.splice(next, 1)[0] : run.perks.roll(PERK_CHOICES, run.weapon)[0]?.id;
+        const index = wanted.findIndex((id) => offered.includes(id)); // el Rallador, por ejemplo, puede no estar aún
+        const id = index >= 0 ? wanted.splice(index, 1)[0] : run.perks.roll(PERK_CHOICES, run.weapon)[0]?.id;
         if (id) run.takePerk(id);
         weapons.weapon = run.weapon;
         waves.extraVips = run.perks.total("extraVips");
       }
-      waves.next();
+      waves.next(next);
     },
     () => (won = true),
   );
@@ -168,7 +175,7 @@ class Bot {
     for (const rat of rats) {
       const { x, z } = rat.sprite.position;
       const distance = Math.hypot(x, z);
-      const seen = this.player.sees(rat.sprite.position);
+      const seen = this.player.sees(rat.sprite.position) && rat.sprite.color.a > 0.3; // en el apagón, las lejanas no
       if (!seen && distance > WARN_DISTANCE && !rat.type.boss) continue;
       // Cambiar de blanco cuesta: solo si el otro llega bastante antes.
       const time = (distance / rat.type.speed) * (rat === this.target ? 0.7 : 1);

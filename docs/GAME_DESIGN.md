@@ -83,6 +83,10 @@ Nivel por defecto (ajustable): **15 oleadas, jefa en la 5, la 10 y la 15**. Unos
   detalles en `PLAN_NOCHES.md`.
 - Se pierden al morir.
 
+### Temas
+- Antes de las oleadas 9, 12 y 14 se elige qué suena entre dos temas. Cambian esa oleada (ratas, tamaño, velocidad o
+  luces) y pagan más queso; los bravos, además, curan al limpiarla. Números en `PLAN_NOCHES.md`.
+
 ### Meta-progresión
 - La moneda del juego es el **queso** (ícono: cuña de queso). Cada rata muerta da queso.
 - Entre partidas persisten el **queso**, lo desbloqueado y lo elegido.

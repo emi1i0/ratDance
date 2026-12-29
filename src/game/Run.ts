@@ -1,7 +1,9 @@
 import { CHARACTERS, type CharacterId, type Shove } from "../data/characters";
 import type { PerkId } from "../data/perks";
 import type { RatType } from "../data/rats";
+import { THEMES, type ThemeDef, type ThemeId } from "../data/themes";
 import { WEAPONS, type WeaponDef, type WeaponId } from "../data/weapons";
+import { shuffle } from "../shuffle";
 import { PerkSystem } from "../systems/PerkSystem";
 
 const LOW_HEALTH = 0.5; // fracción de la vida máxima desde la que vale Último Tema
@@ -18,6 +20,9 @@ export class Run {
   private streak = 0; // muertes desde la última mordida
   private shoveAt = 0; // en qué segundo de la partida vuelve a estar listo el empujón
   money = 0; // queso ganado en esta partida
+  private theme: ThemeDef | null = null;
+  private moneyBefore = 0; // queso al empezar el tema
+  private played = new Set<ThemeId>();
   readonly perks = new PerkSystem();
 
   constructor(private weaponId: WeaponId, readonly characterId: CharacterId) {
@@ -78,6 +83,32 @@ export class Run {
     if (type.flees) this.vips++;
     const freezeEvery = this.perks.total("freezeEvery");
     return freezeEvery > 0 && this.kills % freezeEvery === 0;
+  }
+
+  /** Dos temas al azar, uno tranquilo y uno bravo. No repite los ya jugados mientras queden otros. */
+  rollThemes(): ThemeId[] {
+    return [false, true].map((hard) => {
+      const all = (Object.keys(THEMES) as ThemeId[]).filter((id) => THEMES[id].hard === hard);
+      const fresh = all.filter((id) => !this.played.has(id));
+      const options = fresh.length ? fresh : all;
+      shuffle(options);
+      return options[0];
+    });
+  }
+
+  playTheme(id: ThemeId): ThemeDef {
+    this.played.add(id);
+    this.theme = THEMES[id];
+    this.moneyBefore = this.money;
+    return this.theme;
+  }
+
+  /** Oleada limpia: paga el tema, si había. La vida no pasa del máximo ni baja la reserva de Bajón. */
+  collectTheme(): void {
+    if (!this.theme) return;
+    this.money += Math.round((this.money - this.moneyBefore) * (this.theme.cheese - 1));
+    this.health = Math.max(this.health, Math.min(this.maxHealth, this.health + this.theme.heal));
+    this.theme = null;
   }
 
   takePerk(id: PerkId): void {
