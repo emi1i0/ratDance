@@ -1,5 +1,14 @@
 # Avances
 
+## 2026-12-29 — Armería
+
+- "Jugar" vuela hacia la ratonera grande y entra al cuartito de la Rata Rambo (cualquier tecla o click lo saltea).
+- Se elige arma y después personaje, con flechas o mouse. Lo que no es tuyo se ve en silueta y se compra ahí.
+- La tienda desapareció. "Reintentar" va directo a la partida; "Cambiar equipo" vuelve a la armería.
+- La ficha compara daño, cadencia y velocidad del tiro contra la mejor arma de cada cosa. No muestra alcance porque
+  todas llegan a las paredes, salvo el Vinilo por muy poco.
+- Los accesorios (vincha, gorro, anteojos, auriculares) siguen la cabeza con posiciones medidas por `tools/rat_head.py`.
+
 ## 2026-12-29 — Menú de pausa
 
 Primera parte del rediseño de menús, inspirado en el ritmo del Persona 5 pero con identidad propia (afiche de

@@ -53,14 +53,14 @@ El plan completo de contenido, con su análisis, está en `PLAN_CONTENIDO.md` (p
 - [x] **Vida por tramo** — las ratas aguantan más desde las oleadas 6 y 11, con menos ratas por oleada.
 - [x] **Menú de pausa** — afiche de boliche: tajos en diagonal, rata gigante, letras recortadas y tarjeta con la
   partida (oleada, vida, equipo y perks). La música sigue, ahogada.
-- [ ] **Armería** — después de "Jugar": la Rata Rambo ofrece armas y personajes en un pedestal giratorio.
-  Reemplaza a la tienda; "Reintentar" no pasa por ahí.
+- [x] **Armería** — "Jugar" entra por una ratonera al cuartito de la Rata Rambo: arma y personaje sobre una lata
+  giratoria, con ficha y barras. Reemplaza a la tienda; "Reintentar" no pasa por ahí y "Cambiar equipo" sí.
 - [ ] **Menú principal** — el mismo estilo en la pantalla de inicio.
 - [ ] **Balance** — ajustar vida, cantidad de ratas, armas, personajes y precios según esas partidas.
 - [x] **Detalles** — efecto al curarse y chillido de las corredoras al asomarse.
 
 Antes de publicar:
-- [ ] Volver a poner precios en la tienda: `FREE_SHOP = false` en `src/data/shop.ts` (hoy está todo
+- [ ] Volver a poner precios en la armería: `FREE_SHOP = false` en `src/data/shop.ts` (hoy está todo
   gratis para probar más cómodo). Los precios siguen en `weapons.ts` y `characters.ts`; revisarlos.
 
 Después: definir armas, personajes, ratas y perks reales (según diseño del usuario).

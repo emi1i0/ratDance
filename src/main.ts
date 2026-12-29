@@ -36,7 +36,7 @@ engine.runRenderLoop(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
   game.update(dt);
   updateEnvironment(dt, game.silent);
-  scene.render();
+  game.currentScene.render();
 });
 window.addEventListener("resize", resize);
 

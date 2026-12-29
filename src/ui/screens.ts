@@ -1,8 +1,8 @@
-import { CHARACTERS, type CharacterId } from "../data/characters";
+import { CHARACTERS } from "../data/characters";
 import { PERKS } from "../data/perks";
-import { WEAPONS, type WeaponId } from "../data/weapons";
+import { WEAPONS } from "../data/weapons";
 import type { Run } from "../game/Run";
-import type { Progress } from "../save/progress";
+import type { ArmoryItem } from "../scene/armory";
 import type { PerkChoice } from "../systems/PerkSystem";
 
 // HTML de las pantallas del overlay. Los botones llevan `data-action`; `Game` atiende los clicks.
@@ -10,8 +10,7 @@ import type { PerkChoice } from "../systems/PerkSystem";
 export const menuScreen = (): string =>
   `<h1 class="sign">ratDance</h1>` +
   `<div class="menu">` +
-  `<button data-action="play">Jugar</button>` +
-  `<button data-action="shop">Tienda</button>` +
+  `<button data-action="armory">Jugar</button>` +
   `<button data-action="options">Opciones</button>` +
   `</div>` +
   `<p class="controls">Mouse: apuntar · Click (mantener): disparar · Esc: pausa</p>`;
@@ -51,7 +50,7 @@ const posterButton = (action: string, text: string): string =>
 
 /** Cada letra en su propio papelito, como recortada de una revista. El CSS los varía por posición. */
 const cutout = (text: string): string =>
-  `<span class="cutout" aria-hidden="true">${[...text].map((letter) => `<i>${letter}</i>`).join("")}</span>`;
+  `<span class="cutout" aria-hidden="true">${[...text].map((letter) => (letter === " " ? `<i class="gap"></i>` : `<i>${letter}</i>`)).join("")}</span>`;
 
 /** Los botones arrancan deshabilitados: `Game` los habilita después de una pausa corta. */
 export const endScreen = (
@@ -68,7 +67,7 @@ export const endScreen = (
   `</dl>` +
   `<div class="menu">` +
   `<button data-action="play" disabled>${won ? "Jugar de nuevo" : "Reintentar"}</button>` +
-  `<button data-action="shop" disabled>Tienda</button>` +
+  `<button data-action="armory" disabled>Cambiar equipo</button>` +
   `<button data-action="menu" disabled>Menú</button>` +
   `</div>`;
 
@@ -91,39 +90,49 @@ export const perkScreen = (choices: PerkChoice[]): string =>
     .join("") +
   `</div>`;
 
-export const shopScreen = (progress: Progress): string =>
-  `<h1 class="sign">Tienda</h1>` +
-  `<p class="balance">Tenés ${progress.cheese} de queso</p>` +
-  `<div class="menu shop">` +
-  (Object.keys(WEAPONS) as WeaponId[])
-    .map((id) => shopItem("weapon", id, WEAPONS[id], progress.ownsWeapon(id), progress.weapon === id, progress.cheese))
-    .join("") +
-  (Object.keys(CHARACTERS) as CharacterId[])
-    .map((id) =>
-      shopItem("character", id, CHARACTERS[id], progress.ownsCharacter(id), progress.character === id, progress.cheese),
-    )
-    .join("") +
+/** Armería: el cuartito 3D queda a la vista en el medio. `Armory` completa la ficha, el contador y la frase. */
+export const armoryScreen = (step: ArmoryItem["kind"]): string =>
+  `<div class="shapes slim"><i></i><i></i><i></i></div>` +
+  `<div class="poster">` +
+  `<h1 aria-label="${step === "weapon" ? "Fierros" : "¿Quién?"}">${cutout(step === "weapon" ? "Fierros" : "¿Quién?")}</h1>` +
+  // Un texto por situación; el CSS muestra el que corresponde a data-mode.
+  `<button data-action="pick">` +
+  `<span data-for="take">${cutout("Llevar")}</span><span data-for="go">${cutout("A bailar")}</span><span data-for="buy">${cutout("Comprar")}</span>` +
+  `</button>` +
+  posterButton("back", "Volver") +
   `</div>` +
-  `<div class="menu">` +
-  `<button data-action="play">Jugar</button>` +
-  `<button data-action="menu">Volver</button>` +
-  `</div>`;
+  `<div class="picker"><button data-action="prev" aria-label="Anterior"></button><span></span><button data-action="next" aria-label="Siguiente"></button></div>` +
+  `<p class="speech"><span></span><span class="unsaid"></span></p>` +
+  `<aside class="ticket"></aside>`;
 
-function shopItem(
-  action: "weapon" | "character",
-  id: string,
-  item: { name: string; text: string; price: number },
-  owned: boolean,
-  selected: boolean,
-  cheese: number,
-): string {
-  const status = selected ? "Elegido" : owned ? "Elegir" : `Comprar: ${item.price}`;
-  const disabled = !owned && cheese < item.price ? " disabled" : "";
+const most = (values: number[]): number => Math.max(...values);
+const MAX = {
+  damage: most(Object.values(WEAPONS).map((w) => w.damage * w.projectiles)),
+  weaponRate: most(Object.values(WEAPONS).map((w) => w.fireRate)),
+  speed: most(Object.values(WEAPONS).map((w) => w.projectileSpeed)),
+  health: most(Object.values(CHARACTERS).map((c) => c.maxHealth)),
+  characterRate: most(Object.values(CHARACTERS).map((c) => c.fireRate)),
+};
+
+/** La ficha del objeto: qué hace, sus barras (contra el mejor de cada cosa), su historia y el precio. */
+export function armoryTicket(item: ArmoryItem, owned: boolean, cheese: number): string {
+  const def = item.kind === "weapon" ? WEAPONS[item.id] : CHARACTERS[item.id];
+  let bars: string;
+  if (item.kind === "weapon") {
+    const { damage, projectiles, fireRate, projectileSpeed } = WEAPONS[item.id];
+    bars = bar("Daño", (damage * projectiles) / MAX.damage) + bar("Cadencia", fireRate / MAX.weaponRate) + bar("Velocidad", projectileSpeed / MAX.speed);
+  } else {
+    const { maxHealth, fireRate } = CHARACTERS[item.id];
+    bars = bar("Vida", maxHealth / MAX.health) + bar("Cadencia", fireRate / MAX.characterRate);
+  }
   return (
-    `<button data-action="${action}" data-id="${id}" aria-pressed="${selected}"${disabled}>` +
-    `<strong>${item.name}</strong>` +
-    `<span>${item.text}</span>` +
-    `<small>${status}</small>` +
-    `</button>`
+    `<h2>${def.name}</h2>` +
+    `<p class="what">${def.text}</p>` +
+    `<dl class="bars">${bars}</dl>` +
+    `<p>${def.legend}</p>` +
+    `<footer>${owned ? "Es tuyo" : `Sale ${def.price} de queso`}<br>Tenés ${cheese}</footer>`
   );
 }
+
+const bar = (label: string, value: number): string =>
+  `<dt>${label}</dt><dd><i style="width: ${Math.round(value * 100)}%"></i></dd>`;

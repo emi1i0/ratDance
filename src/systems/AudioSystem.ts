@@ -213,6 +213,19 @@ export class AudioSystem {
     this.sweep("square", 220, 55, 0.18, 0.35);
   }
 
+  /** Una sílaba de la Rata Rambo: gruñidito ronco. */
+  talk(): void {
+    const pitch = 170 * jitter(0.25);
+    this.sweep("sawtooth", pitch, pitch * 0.75, 0.07, 0.14);
+  }
+
+  /** Compra: caja registradora. */
+  buy(): void {
+    this.noise("highpass", 2500, 5000, 0.06, 0.3);
+    this.sweep("triangle", 1250, 1300, 0.12, 0.3);
+    setTimeout(() => this.sweep("triangle", 1680, 1720, 0.4, 0.35), 90);
+  }
+
   /** Cambiar de opción en un menú. */
   menuMove(): void {
     this.sweep("square", 520, 780, 0.05, 0.12);

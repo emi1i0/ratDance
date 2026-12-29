@@ -5,7 +5,9 @@ import type { WeaponModelId } from "../scene/weaponModels";
 
 export interface WeaponDef {
   name: string;
-  text: string; // descripción corta para la tienda
+  text: string; // qué hace, en pocas palabras
+  legend: string; // la historia, para la armería
+  pitch: string; // lo que dice la Rata Rambo al ofrecerla
   price: number; // en queso; 0 = disponible desde el principio
   damage: number; // vida que saca cada impacto (misma unidad que RatType.health)
   fireRate: number; // disparos por segundo con el botón apretado
@@ -38,6 +40,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   cheeseGun: {
     name: "Lanzaqueso",
     text: "Rápida y pareja",
+    legend: "Salió de una heladera rota. Todavía anda. Todavía huele.",
+    pitch: "Con esta empecé yo. Nunca me falló. Bueno... una vez.",
     price: 0,
     damage: 10,
     fireRate: 5,
@@ -51,6 +55,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   crumbShotgun: {
     name: "Escopeta de Migas",
     text: "3 tiros en abanico, lenta",
+    legend: "Pan de ayer, furia de hoy.",
+    pitch: "De cerca no perdona. De lejos... son migas.",
     price: 150,
     damage: 10,
     fireRate: 2.2,
@@ -64,6 +70,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   toothpickCrossbow: {
     name: "Ballesta de Escarbadientes",
     text: "Mucho daño, muy lenta",
+    legend: "Dos palitos, un elástico y mucho rencor.",
+    pitch: "Un tiro, una rata. Respirá antes de soltar.",
     price: 300,
     damage: 40,
     fireRate: 1.5,
@@ -77,6 +85,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   vinyl: {
     name: "Vinilo",
     text: "Atraviesa a las ratas y vuelve",
+    legend: "Lado A: va. Lado B: vuelve.",
+    pitch: "Este disco me lo rayaron en la guerra. Ahora raya él.",
     price: 350,
     damage: 20,
     fireRate: 1.6,
@@ -91,6 +101,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   toaster: {
     name: "Tostadora",
     text: "2 tostadas en arco que explotan",
+    legend: "Dos rebanadas, un solo destino.",
+    pitch: "Apuntá alto y tapate los oídos. Salen calentitas.",
     price: 450,
     damage: 17,
     fireRate: 1.3,

@@ -13,7 +13,7 @@ punto de ser molesto.
   meta-progresión con dinero.
 
 ## Loop
-1. **Menú / tienda** → elegir personaje y arma (desbloqueados con queso).
+1. **Menú → armería** → la Rata Rambo ofrece arma y personaje (desbloqueados con queso).
 2. **Partida** → oleadas de ratas; matar ratas da queso.
 3. **Cada 3 oleadas** → elegir un perk (mejora incremental, dura solo esa partida).
 4. **Boss** en oleadas clave.

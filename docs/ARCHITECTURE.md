@@ -70,15 +70,15 @@ Boot ──► Menu ──► Playing ◄──► Paused
           │  │       │
           │  └────── GameOver ◄─ (muerte o última oleada)
           │            │
-          └── Shop ◄───┘
+          └─ Armory ◄──┘
 ```
 - **Boot**: carga de assets.
-- **Menu**: elegir personaje/arma; click inicia partida (y habilita audio + pointer lock).
+- **Menu**: pantalla inicial; "Jugar" lleva a la armería.
 - **Playing**: oleadas activas; solo acá corre la simulación.
 - **Paused**: se entra al perder el pointer lock (Esc); click para volver.
 - **PerkChoice**: oleada terminada, elegir perk; simulación congelada.
-- **GameOver**: resumen, queso ganado se guarda; ir a tienda o reintentar.
-- **Shop**: gastar queso en personajes/armas.
+- **GameOver**: resumen, queso ganado se guarda; cambiar equipo o reintentar.
+- **Armory**: elegir (o comprar) arma y personaje antes de la partida.
 
 Implementación: un `state` string en `Game` + un `switch` en `update` y en las transiciones.
 Sin clases por estado hasta que haga falta.
@@ -90,8 +90,9 @@ Sin clases por estado hasta que haga falta.
 cartel) al capturar el mouse desde `menu` o `gameOver`. Ratas, oleadas, arma y personaje ya salen
 de `src/data/` (valores placeholder).
 
-`shop` se abre desde el menú o el fin de partida: comprar también elige. `Progress` guarda el queso,
-los desbloqueos y la selección; `Game` arma los stats base con el arma y el personaje elegidos.
+`armory` se abre desde el menú (con un vuelo por la ratonera) o el fin de partida. La maneja `game/Armory.ts`: pasos,
+compras y frases. El cuartito (`scene/armory.ts`) es otra `Scene` de Babylon en el mismo motor; `Game.currentScene`
+dice cuál se dibuja. `Progress` guarda el queso, los desbloqueos y la selección; `Run` arma los stats con lo elegido.
 
 `perkChoice` se activa cada `PERK_EVERY` oleadas (`src/data/waves.ts`); en las demás la siguiente
 arranca sola. Al activarse suelta el mouse y congela la simulación. Al elegir,

@@ -8,13 +8,8 @@ import { RAT_TYPES, type RatType } from "../data/rats";
 import { HOLES, ROOM_HALF, ROOM_HEIGHT, SHELF_DEPTH, SHELF_HEIGHTS, SHELF_THICKNESS } from "../data/room";
 import type { RatCue } from "./AudioSystem";
 import type { PlayerView } from "./PlayerView";
-// Importar el asset hace que Vite le agregue un hash a la URL en el build (evita caché vieja).
-import ratSheetUrl from "../assets/rat_dance.png";
+import { CELL_SIZE, FRAME_COUNT, FRAME_MS, ratSheetUrl } from "../scene/ratSheet";
 
-// Datos del spritesheet generado con tools/gif_to_spritesheet.py desde el GIF del meme.
-const CELL_SIZE = 128;
-const FRAME_COUNT = 157;
-const FRAME_MS = 30;
 const FEET_RATIO = 0.97; // los pies están al 97% de la altura del frame
 
 const WALL_GAP = 0.6; // distancia a la pared al salir de la ratonera

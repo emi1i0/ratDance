@@ -7,16 +7,15 @@ import { WeaponView } from "../systems/WeaponView";
 import { HitEffects } from "../systems/HitEffects";
 import { AudioSystem } from "../systems/AudioSystem";
 import { DAMAGE_SOUND, GAME_OVER_SOUND, MUSIC } from "../data/audio";
-import type { CharacterId } from "../data/characters";
 import type { PerkId } from "../data/perks";
 import type { RatType } from "../data/rats";
 import { PERK_CHOICES, PERK_EVERY } from "../data/waves";
-import type { WeaponId } from "../data/weapons";
 import { Progress } from "../save/progress";
+import { Armory } from "./Armory";
 import { Run } from "./Run";
 import { Hud } from "../ui/hud";
 import { Threats } from "../ui/threats";
-import { endScreen, menuScreen, pauseScreen, perkScreen, shopScreen } from "../ui/screens";
+import { endScreen, menuScreen, pauseScreen, perkScreen } from "../ui/screens";
 import { loadSettings, SettingsPanel } from "../ui/settings";
 
 const DAMAGE_FLASH_OPACITY = 0.6;
@@ -27,9 +26,9 @@ const BUTTONS_DELAY = 800; // ms
 
 // "menu" es la pantalla inicial. Sin mouse capturado no corre la simulación ("paused").
 // "perkChoice": cada PERK_EVERY oleadas, simulación congelada y mouse libre para elegir.
-// "shop": tienda, se entra desde el menú o el fin de partida.
+// "armory": elegir equipo con la Rata Rambo, desde el menú o el fin de partida.
 // "gameOver" cubre el fin de la partida, tanto si moriste como si ganaste.
-type State = "menu" | "shop" | "paused" | "playing" | "perkChoice" | "gameOver";
+type State = "menu" | "armory" | "paused" | "playing" | "perkChoice" | "gameOver";
 
 export interface GameUI {
   overlay: HTMLElement;
@@ -56,8 +55,9 @@ export class Game {
   private effects: HitEffects;
   private audio = new AudioSystem();
   private hud: Hud;
+  private armory: Armory;
 
-  constructor(scene: Scene, canvas: HTMLCanvasElement, private ui: GameUI) {
+  constructor(private scene: Scene, canvas: HTMLCanvasElement, private ui: GameUI) {
     this.hud = new Hud(ui.hud);
     this.player = new PlayerView(scene, canvas, (locked) => this.onLockChange(locked));
     const settings = loadSettings();
@@ -89,11 +89,11 @@ export class Game {
     );
     this.effects = new HitEffects(scene, ui.hitmarker);
     ui.overlay.addEventListener("click", (e) => this.onOverlayClick(e));
-    ui.overlay.addEventListener("keydown", (e) => this.onOverlayKey(e));
+    window.addEventListener("keydown", (e) => this.onKey(e));
     ui.overlay.addEventListener("focusin", () => this.audio.menuMove());
-    // En la pausa el mouse y las flechas mueven la misma selección: nunca hay dos opciones marcadas.
+    // En la pausa y la armería el mouse y las flechas mueven la misma selección: nunca hay dos opciones marcadas.
     ui.overlay.addEventListener("mouseover", (e) => {
-      if (this.state === "paused") (e.target as HTMLElement).closest("button")?.focus();
+      if (this.state === "paused" || this.state === "armory") (e.target as HTMLElement).closest("button")?.focus();
     });
     // El panel de opciones es una sub-pantalla de menú y pausa, con su botón para volver.
     ui.settings.insertAdjacentHTML("beforeend", `<div class="menu"><button data-action="back">Volver</button></div>`);
@@ -125,7 +125,13 @@ export class Game {
         this.audio.explosion();
       },
     );
+    this.armory = new Armory(scene.getEngine(), this.player, this.progress, this.audio, ui.overlay, (kind, html) => this.showOverlay(kind, html));
     this.showMenu();
+  }
+
+  /** Lo que hay que dibujar: la alacena o el cuartito de la armería. */
+  get currentScene(): Scene {
+    return this.armory.inside ? this.armory.scene : this.scene;
   }
 
   /** Si la DJ cortó la música: el escenario apaga los focos. */
@@ -136,6 +142,7 @@ export class Game {
   update(dt: number): void {
     this.damageFlash = Math.max(0, this.damageFlash - DAMAGE_FLASH_FADE * dt);
     this.ui.damage.style.opacity = String(this.damageFlash);
+    if (this.state === "armory") this.armory.update(dt);
     if (this.state !== "playing") return;
 
     this.run.survived += dt;
@@ -248,14 +255,35 @@ export class Game {
     this.ui.overlay.querySelector("button")?.focus();
   }
 
-  private showShop(): void {
-    this.state = "shop";
-    this.showOverlay("shop", shopScreen(this.progress));
-    this.ui.overlay.querySelector<HTMLElement>('[data-action="play"]')?.focus();
+  private showArmory(): void {
+    const direct = this.state !== "menu"; // el viaje por la ratonera es solo desde el menú
+    this.clearRun(); // si viene del fin de partida, no deja ratas de fondo
+    this.state = "armory";
+    this.audio.resume(); // la música empieza acá, ahogada: la pista está del otro lado de la pared
+    this.audio.mask();
+    this.armory.enter(direct);
   }
 
-  /** Flechas: pasan de un botón a otro. */
-  private onOverlayKey(e: KeyboardEvent): void {
+  /** Volver un paso atrás en la armería, o salir al menú. */
+  private armoryBack(): void {
+    if (!this.armory.back()) return;
+    this.armory.leave();
+    this.audio.unmask();
+    this.showMenu();
+  }
+
+  /** Flechas: pasan de un botón a otro. En la armería, izquierda y derecha cambian lo que hay en la lata. */
+  private onKey(e: KeyboardEvent): void {
+    const { classList } = this.ui.overlay;
+    if (classList.contains("hidden") || classList.contains("options-open")) return;
+    if (this.state === "armory") {
+      if (!this.armory.inside) return this.armory.skip();
+      if (e.key === "Escape") return this.armoryBack();
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        return this.armory.turn(e.key === "ArrowRight" ? 1 : -1);
+      }
+    }
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
     if (!step) return;
     const buttons = [...this.ui.overlay.querySelectorAll<HTMLElement>("button:enabled")];
@@ -268,6 +296,7 @@ export class Game {
   private onOverlayClick(e: MouseEvent): void {
     const button = (e.target as HTMLElement).closest("button");
     const action = button?.dataset.action;
+    if (this.state === "armory" && !this.armory.inside) return this.armory.skip();
     if (this.ui.overlay.classList.contains("options-open")) return; // se cierra con "Volver"
     // En pausa, un click en cualquier otro lado también sigue la partida.
     if (action === "play" || (!action && this.state === "paused")) {
@@ -276,15 +305,14 @@ export class Game {
       this.choosePerk(button!.dataset.perk as PerkId);
     } else if (action === "options") {
       this.showOptions(true);
-    } else if (action === "shop") {
-      this.clearRun(); // si viene del fin de partida, no deja ratas de fondo
-      this.showShop();
-    } else if (action === "weapon" || action === "character") {
-      const id = button!.dataset.id!;
-      if (action === "weapon") this.progress.pickWeapon(id as WeaponId);
-      else this.progress.pickCharacter(id as CharacterId);
-      this.showShop();
-      this.ui.overlay.querySelector<HTMLElement>(`[data-id="${id}"]`)?.focus(); // se redibujó: recupera el foco
+    } else if (action === "armory") {
+      this.showArmory();
+    } else if (action === "prev" || action === "next") {
+      this.armory.turn(action === "next" ? 1 : -1);
+    } else if (action === "pick") {
+      if (this.armory.confirm()) this.player.lock(); // equipo completo: a la pista
+    } else if (action === "back") {
+      this.armoryBack();
     } else if (action === "menu") {
       if (this.state === "paused") this.progress.earn(this.run.money); // abandonar también guarda el queso
       this.clearRun(); // limpia la escena de fondo sin arrancar oleadas
@@ -312,18 +340,20 @@ export class Game {
 
   /** Partida nueva desde la oleada 1. Se llama al capturar el mouse, así el cartel se ve. */
   private startRun(): void {
+    this.armory.leave();
     this.clearRun();
     this.weaponView.show(this.weapons.weapon);
     this.waves.start();
   }
 
-  private showOverlay(kind: "menu" | "shop" | "pause" | "perks" | "gameOver" | "victory", html: string): void {
+  private showOverlay(kind: "menu" | "tunnel" | "armory" | "pause" | "perks" | "gameOver" | "victory", html: string): void {
     this.ui.overlay.dataset.kind = kind; // el CSS cambia el estilo según el tipo
     this.ui.overlay.innerHTML = html;
     this.ui.overlay.classList.remove("hidden");
-    if (kind === "menu" || kind === "shop") this.weaponView.show(null);
-    // En el menú y la tienda no hay partida (el HUD mostraría valores viejos), y la pausa ya trae sus datos.
-    this.ui.hud.classList.toggle("hidden", kind === "menu" || kind === "shop" || kind === "pause");
+    const noRun = kind === "menu" || kind === "tunnel" || kind === "armory";
+    if (noRun) this.weaponView.show(null);
+    // Sin partida el HUD mostraría valores viejos, y la pausa ya trae sus datos.
+    this.ui.hud.classList.toggle("hidden", noRun || kind === "pause");
     this.showOptions(false);
   }
 }
