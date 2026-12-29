@@ -54,7 +54,8 @@ async function main() {
         const character = flags.character ?? "cook";
         rows.push({ name: `${WEAPONS[weapon].name} + al azar`, weapon, character, perks: [] });
         for (const [id, perk] of Object.entries(PERKS)) {
-          if (perk.needsFan && WEAPONS[weapon].projectiles < 2) continue; // no se lo ofrecerían
+          const fan = WEAPONS[weapon].projectiles > 1;
+          if (fan ? perk.singleShot : perk.needsFan) continue; // no se lo ofrecerían
           rows.push({ name: `${WEAPONS[weapon].name} + ${perk.name}`, weapon, character, perks: perk.levels.map(() => id) });
         }
       } else throw new Error(`Modo "${mode}" desconocido. Usá: armas, perks o personajes`);

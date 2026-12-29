@@ -16,7 +16,10 @@ export class PerkSystem {
     const projectiles = weapon.projectiles + (weapon.extraProjectiles ?? 0);
     return (Object.keys(PERKS) as PerkId[])
       .map((id) => ({ id, level: (this.levels.get(id) ?? 0) + 1 }))
-      .filter(({ id, level }) => level <= PERKS[id].levels.length && (projectiles > 1 || !PERKS[id].needsFan));
+      .filter(({ id, level }) => {
+        const { levels, needsFan, singleShot } = PERKS[id];
+        return level <= levels.length && (projectiles > 1 || !needsFan) && (weapon.projectiles === 1 || !singleShot);
+      });
   }
 
   /** Hasta `count` perks distintos al azar. */

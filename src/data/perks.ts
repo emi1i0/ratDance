@@ -24,6 +24,7 @@ export interface PerkDef {
   name: string;
   flavor: string;
   needsFan?: boolean; // solo se ofrece si el arma tira más de un proyectil
+  singleShot?: boolean; // solo se ofrece si el arma, de fábrica, tira un solo proyectil
   levels: PerkLevel[];
 }
 
@@ -69,6 +70,7 @@ export const PERKS: Record<PerkId, PerkDef> = {
   volley: {
     name: "Salva de Boliche",
     flavor: "Para los que disparan primero y apuntan después.",
+    singleShot: true, // a las de abanico los tiros de más les quedan muy afuera
     levels: [
       { text: "+1 proyectil al 20% de daño", mods: { projectiles: 1, extraDamage: 0.2 } },
       { text: "+2 proyectiles al 20% de daño", mods: { projectiles: 2, extraDamage: 0.2 } },

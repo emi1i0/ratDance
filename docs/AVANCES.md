@@ -10,7 +10,7 @@
 
 Bot "medio", 300 partidas, perks al azar: Lanzaqueso 37%, Escopeta 43%, Ballesta 37%, Vinilo 44%, Tostadora 53%.
 
-**Pendiente:** Salva sola sigue floja con las armas que ya tiran en abanico (Escopeta 8%, Tostadora 11%).
+- **Salva ya no se ofrece** con las armas que tiran en abanico: sola ganaba 8% con la Escopeta y 11% con la Tostadora.
 
 ## 2026-12-29 — Vida de las ratas por tramo
 
