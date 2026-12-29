@@ -34,6 +34,11 @@ export class PerkSystem {
     this.levels.set(id, (this.levels.get(id) ?? 0) + 1);
   }
 
+  /** Los que ya tenés, en el orden en que los elegiste. */
+  get active(): PerkChoice[] {
+    return [...this.levels].map(([id, level]) => ({ id, level }));
+  }
+
   /** Total de un modificador entre todos los perks activos. */
   total(key: keyof PerkModifiers): number {
     let sum = 0;

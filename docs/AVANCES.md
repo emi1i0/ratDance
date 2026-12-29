@@ -1,5 +1,10 @@
 # Avances
 
+## 2026-12-29 — Menú de pausa
+
+Primera parte del rediseño de menús, inspirado en el ritmo del Persona 5 pero con identidad propia (afiche de
+boliche). Todo es HTML y CSS (`pauseScreen` en `screens.ts`), con el spritesheet de la rata. Se maneja con mouse o flechas.
+
 ## 2026-12-29 — Tímidas (después de jugar)
 
 - Avanzan en zigzag: al volver a mirar ya no están donde las dejaste.

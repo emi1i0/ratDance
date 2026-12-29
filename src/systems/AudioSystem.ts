@@ -50,6 +50,14 @@ export class AudioSystem {
   private gameOverSound: { buffer: AudioBuffer; cue: InstrumentCue } | null = null;
   private nextDamageSoundAt = 0;
 
+  constructor() {
+    // En pausa la música sigue (ahogada): si cambiás de pestaña, silencio.
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) void this.ctx?.suspend();
+      else void this.ctx?.resume();
+    });
+  }
+
   /**
    * Crea o reanuda el contexto. El navegador solo permite sonar después de una interacción
    * del usuario, así que se llama al capturar el mouse (que viene de un click).
@@ -72,11 +80,6 @@ export class AudioSystem {
     }
     void this.ctx.resume();
     this.startMusicIfReady();
-  }
-
-  /** Congela todo el audio (pausa). */
-  suspend(): void {
-    void this.ctx?.suspend();
   }
 
   setVolume(volume: number): void {
@@ -116,10 +119,7 @@ export class AudioSystem {
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime;
-    this.musicFilter.frequency.cancelScheduledValues(t);
-    this.musicFilter.frequency.setTargetAtTime(MASKED_CUTOFF, t, 0.08);
-    this.musicBus.gain.cancelScheduledValues(t);
-    this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL * MASKED_LEVEL, t, 0.08);
+    this.mask();
 
     // "Wah wah wah waaah" tocado con el sonido de game over como instrumento: cada nota es
     // el mismo sonido a otra velocidad (más rápido = más agudo), medio tono más abajo cada vez.
@@ -146,15 +146,24 @@ export class AudioSystem {
     });
   }
 
-  /** Vuelve la música a la normalidad (al reintentar o ir al menú). */
-  unmask(): void {
+  /** Música ahogada, como oída desde la vereda del boliche (pausa y game over). */
+  mask(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.musicFilter.frequency.cancelScheduledValues(t);
+    this.musicFilter.frequency.setTargetAtTime(MASKED_CUTOFF, t, 0.08);
+    this.fadeMusic(MUSIC_LEVEL * MASKED_LEVEL);
+  }
+
+  /** Vuelve la música a la normalidad; `silent` si la DJ la tenía cortada. */
+  unmask(silent = false): void {
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime;
     this.musicFilter.frequency.cancelScheduledValues(t);
     this.musicFilter.frequency.setTargetAtTime(OPEN_CUTOFF, t, 0.15);
     this.musicBus.gain.cancelScheduledValues(t);
-    this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL, t, 0.15);
+    this.musicBus.gain.setTargetAtTime(silent ? 0 : MUSIC_LEVEL, t, 0.15);
   }
 
   shoot(projectile: ProjectileId): void {
@@ -196,6 +205,17 @@ export class AudioSystem {
   heal(): void {
     this.noise("bandpass", 1600, 900, 0.07, 0.4);
     this.sweep("sine", 520, 1040, 0.18, 0.3);
+  }
+
+  /** Pausa: ráfaga de papel y golpe seco. */
+  menuOpen(): void {
+    this.noise("bandpass", 600, 5000, 0.16, 0.5);
+    this.sweep("square", 220, 55, 0.18, 0.35);
+  }
+
+  /** Cambiar de opción en un menú. */
+  menuMove(): void {
+    this.sweep("square", 520, 780, 0.05, 0.12);
   }
 
   /** Campanita aguda de impacto crítico, encima del sonido normal. */

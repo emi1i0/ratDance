@@ -89,6 +89,12 @@ export class Game {
     );
     this.effects = new HitEffects(scene, ui.hitmarker);
     ui.overlay.addEventListener("click", (e) => this.onOverlayClick(e));
+    ui.overlay.addEventListener("keydown", (e) => this.onOverlayKey(e));
+    ui.overlay.addEventListener("focusin", () => this.audio.menuMove());
+    // En la pausa el mouse y las flechas mueven la misma selección: nunca hay dos opciones marcadas.
+    ui.overlay.addEventListener("mouseover", (e) => {
+      if (this.state === "paused") (e.target as HTMLElement).closest("button")?.focus();
+    });
     // El panel de opciones es una sub-pantalla de menú y pausa, con su botón para volver.
     ui.settings.insertAdjacentHTML("beforeend", `<div class="menu"><button data-action="back">Volver</button></div>`);
     ui.settings.querySelector("button")?.addEventListener("click", () => {
@@ -185,7 +191,7 @@ export class Game {
     this.state = "paused";
     this.ui.overlay.querySelectorAll("button").forEach((b) => (b.disabled = true));
     this.waves.next();
-    this.player.lock(() => this.showOverlay("pause", pauseScreen()));
+    this.player.lock(() => this.showPause());
   }
 
   /** Habilita los botones del overlay después de una espera corta. */
@@ -206,11 +212,11 @@ export class Game {
       if (this.state !== "paused") this.startRun();
       this.state = "playing";
       this.audio.resume();
+      this.audio.unmask(this.silent);
       this.ui.overlay.classList.add("hidden");
     } else if (this.state === "playing") {
       this.state = "paused";
-      this.audio.suspend();
-      this.showOverlay("pause", pauseScreen());
+      this.showPause();
     }
   }
 
@@ -229,6 +235,13 @@ export class Game {
     this.enableButtonsSoon();
   }
 
+  private showPause(): void {
+    this.audio.mask();
+    this.audio.menuOpen();
+    this.showOverlay("pause", pauseScreen(this.run, this.waves.wave, TOTAL_WAVES));
+    this.ui.overlay.querySelector("button")?.focus();
+  }
+
   private showMenu(): void {
     this.state = "menu";
     this.showOverlay("menu", menuScreen());
@@ -239,6 +252,16 @@ export class Game {
     this.state = "shop";
     this.showOverlay("shop", shopScreen(this.progress));
     this.ui.overlay.querySelector<HTMLElement>('[data-action="play"]')?.focus();
+  }
+
+  /** Flechas: pasan de un botón a otro. */
+  private onOverlayKey(e: KeyboardEvent): void {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const buttons = [...this.ui.overlay.querySelectorAll<HTMLElement>("button:enabled")];
+    const index = buttons.indexOf(document.activeElement as HTMLElement);
+    buttons[(index + step + buttons.length) % buttons.length]?.focus();
+    e.preventDefault();
   }
 
   /** Clicks en el overlay: botones de todas las pantallas. */
@@ -299,8 +322,8 @@ export class Game {
     this.ui.overlay.innerHTML = html;
     this.ui.overlay.classList.remove("hidden");
     if (kind === "menu" || kind === "shop") this.weaponView.show(null);
-    // En el menú y la tienda no hay partida: el HUD se oculta para no mostrar valores viejos.
-    this.ui.hud.classList.toggle("hidden", kind === "menu" || kind === "shop");
+    // En el menú y la tienda no hay partida (el HUD mostraría valores viejos), y la pausa ya trae sus datos.
+    this.ui.hud.classList.toggle("hidden", kind === "menu" || kind === "shop" || kind === "pause");
     this.showOptions(false);
   }
 }

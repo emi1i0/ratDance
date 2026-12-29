@@ -1,6 +1,7 @@
 import { CHARACTERS, type CharacterId } from "../data/characters";
 import { PERKS } from "../data/perks";
 import { WEAPONS, type WeaponId } from "../data/weapons";
+import type { Run } from "../game/Run";
 import type { Progress } from "../save/progress";
 import type { PerkChoice } from "../systems/PerkSystem";
 
@@ -15,14 +16,42 @@ export const menuScreen = (): string =>
   `</div>` +
   `<p class="controls">Mouse: apuntar · Click (mantener): disparar · Esc: pausa</p>`;
 
-export const pauseScreen = (): string =>
-  `<h1 class="sign">Pausa</h1>` +
-  `<div class="menu">` +
-  `<button data-action="play">Seguir</button>` +
-  `<button data-action="options">Opciones</button>` +
-  `<button data-action="menu">Menú</button>` +
+/** Afiche de boliche: formas en diagonal, la rata gigante, opciones en letras recortadas y tu partida. */
+export const pauseScreen = (run: Run, wave: number, totalWaves: number): string =>
+  `<div class="shapes"><i></i><i></i><i></i></div>` +
+  `<div class="big-rat"></div>` +
+  `<div class="poster">` +
+  `<h1 aria-label="Pausa">${cutout("Pausa")}</h1>` +
+  posterButton("play", "Seguir") +
+  posterButton("options", "Opciones") +
+  posterButton("menu", "Menú") +
+  `<p class="hint">Click en cualquier lado para seguir</p>` +
   `</div>` +
-  `<p class="hint">Click para seguir</p>`;
+  `<aside class="ticket">` +
+  `<h2>Tu noche</h2>` +
+  `<dl>` +
+  `<dt>Oleada</dt><dd>${wave}/${totalWaves}</dd>` +
+  `<dt>Vida</dt><dd>${Math.ceil(run.health)}/${run.maxHealth}</dd>` +
+  `<dt>Ratas</dt><dd>${run.kills}</dd>` +
+  `<dt>Queso</dt><dd>${run.money}</dd>` +
+  `</dl>` +
+  `<p>${CHARACTERS[run.characterId].name}<br>${run.weapon.name}</p>` +
+  `<ul>` +
+  (run.perks.active
+    .map(({ id, level }) => {
+      const { name, levels } = PERKS[id];
+      return `<li><span>${name}</span><b aria-label="nivel ${level}">${levels.map((_, i) => `<i${i < level ? ' class="on"' : ""}></i>`).join("")}</b></li>`;
+    })
+    .join("") || `<li>Sin perks todavía</li>`) +
+  `</ul>` +
+  `</aside>`;
+
+const posterButton = (action: string, text: string): string =>
+  `<button data-action="${action}" aria-label="${text}">${cutout(text)}</button>`;
+
+/** Cada letra en su propio papelito, como recortada de una revista. El CSS los varía por posición. */
+const cutout = (text: string): string =>
+  `<span class="cutout" aria-hidden="true">${[...text].map((letter) => `<i>${letter}</i>`).join("")}</span>`;
 
 /** Los botones arrancan deshabilitados: `Game` los habilita después de una pausa corta. */
 export const endScreen = (

@@ -51,6 +51,11 @@ El plan completo de contenido, con su análisis, está en `PLAN_CONTENIDO.md` (p
   su propia oleada. Perk cada 3 oleadas, para que sigan siendo 4 por partida.
 - [ ] **Más perks** — los va a idear el usuario después de jugar unas partidas (ver `posibles_perks.md`).
 - [x] **Vida por tramo** — las ratas aguantan más desde las oleadas 6 y 11, con menos ratas por oleada.
+- [x] **Menú de pausa** — afiche de boliche: tajos en diagonal, rata gigante, letras recortadas y tarjeta con la
+  partida (oleada, vida, equipo y perks). La música sigue, ahogada.
+- [ ] **Armería** — después de "Jugar": la Rata Rambo ofrece armas y personajes en un pedestal giratorio.
+  Reemplaza a la tienda; "Reintentar" no pasa por ahí.
+- [ ] **Menú principal** — el mismo estilo en la pantalla de inicio.
 - [ ] **Balance** — ajustar vida, cantidad de ratas, armas, personajes y precios según esas partidas.
 - [x] **Detalles** — efecto al curarse y chillido de las corredoras al asomarse.
 

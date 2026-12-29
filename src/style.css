@@ -450,6 +450,182 @@ body {
   color: var(--cheese);
 }
 
+/* ---------- Pausa: afiche de boliche ---------- */
+
+/* El juego queda atrás en blanco y negro, como una foto impresa. */
+body:has(#overlay[data-kind="pause"]:not(.hidden)) #renderCanvas { filter: grayscale(1) contrast(1.4) brightness(0.8); }
+body:has(#overlay[data-kind="pause"]:not(.hidden)) #crosshair { display: none; }
+
+#overlay[data-kind="pause"]:not(.hidden) {
+  display: block;
+  overflow: hidden;
+  text-align: left;
+  background: radial-gradient(circle, color-mix(in srgb, var(--disco-magenta) 55%, transparent) 30%, transparent 32%) 0 0 / 10px 10px;
+}
+/* Con Opciones abierto se quedan las formas y la rata. */
+#overlay[data-kind="pause"].options-open > :is(.shapes, .big-rat) { visibility: visible; }
+
+/* Tres tajos en diagonal que entran uno atrás del otro. */
+.shapes i {
+  position: absolute;
+  inset: 0;
+  animation: slash 260ms cubic-bezier(0.1, 0.9, 0.2, 1) backwards;
+}
+.shapes i:nth-child(1) { background: var(--disco-cyan); clip-path: polygon(0 0, 61% 0, 37% 100%, 0 100%); animation-delay: 80ms; }
+.shapes i:nth-child(2) { background: var(--ink); clip-path: polygon(0 0, 58.5% 0, 36% 100%, 0 100%); animation-delay: 40ms; }
+.shapes i:nth-child(3) {
+  background:
+    radial-gradient(circle, rgb(0 0 0 / 0.22) 30%, transparent 33%) 0 0 / 14px 14px,
+    var(--disco-magenta);
+  clip-path: polygon(0 0, 52% 0, 33% 100%, 0 100%);
+}
+@keyframes slash {
+  from { transform: translateX(-70%) skewX(-20deg); }
+}
+
+/* La rata del meme, gigante. Dos animaciones recorren el spritesheet: columnas rápido y filas lento. */
+.big-rat {
+  position: absolute;
+  left: 28%;
+  bottom: -14vh;
+  width: 108vh;
+  height: 108vh;
+  background: url("./assets/rat_dance.png") 0 0 / 1300% 1300%;
+  image-rendering: pixelated;
+  filter: contrast(1.25) drop-shadow(1.6vh 0 0 var(--cheese)) drop-shadow(-1vh 0.8vh 0 var(--ink));
+  animation:
+    rat-in 320ms cubic-bezier(0.2, 1.5, 0.4, 1) 60ms backwards,
+    dance-x 390ms steps(13, jump-none) infinite,
+    dance-y 4680ms steps(12, jump-none) infinite;
+}
+@keyframes rat-in {
+  from { transform: translate(60%, 30%) rotate(25deg) scale(0.6); }
+}
+@keyframes dance-x {
+  from { background-position-x: 0; }
+  to { background-position-x: 100%; }
+}
+@keyframes dance-y {
+  from { background-position-y: 0; }
+  to { background-position-y: 91.667%; } /* la última fila tiene un solo frame: se saltea */
+}
+
+.poster {
+  position: absolute;
+  left: 4vw;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5vh;
+  transform: translateY(-50%) rotate(-7deg);
+}
+#overlay .poster h1 {
+  margin-bottom: 2vh;
+  font: 400 min(9vh, 5vw)/1 var(--font-hud);
+}
+
+/* Papelitos: cada letra varía según su posición. */
+.cutout { display: inline-flex; align-items: center; }
+.cutout i {
+  padding: 0.16em 0.1em 0.1em 0.16em;
+  font-style: normal;
+  line-height: 1;
+  color: var(--ink);
+  background: #fff;
+  text-shadow: none;
+  box-shadow: 0.1em 0.1em 0 var(--ink);
+}
+.cutout i:nth-child(odd) { transform: rotate(-5deg) translateY(-4%); }
+.cutout i:nth-child(even) { transform: rotate(4deg) translateY(5%); }
+.cutout i:nth-child(3n + 2) { color: #fff; background: var(--ink); box-shadow: 0.1em 0.1em 0 var(--disco-cyan); }
+.cutout i:nth-child(4n + 4) { color: var(--ink); background: var(--cheese); font-size: 1.12em; }
+
+.poster button {
+  position: relative;
+  padding: 0;
+  font: 400 min(4.4vh, 2.6vw)/1 var(--font-hud);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: transform 110ms cubic-bezier(0.2, 1.8, 0.4, 1);
+  animation: option-in 240ms cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+.poster button:nth-of-type(1) { animation-delay: 120ms; }
+.poster button:nth-of-type(2) { margin-left: 3vw; animation-delay: 170ms; }
+.poster button:nth-of-type(3) { margin-left: 1vw; animation-delay: 220ms; }
+@keyframes option-in {
+  from { transform: translateX(-60vw) rotate(-14deg); }
+}
+/* Mancha de queso detrás de la elegida. */
+.poster button::before {
+  content: "";
+  position: absolute;
+  inset: -0.55em -1.3em;
+  background: var(--cheese);
+  clip-path: polygon(0 38%, 8% 12%, 21% 22%, 34% 0, 47% 15%, 63% 3%, 74% 19%, 90% 8%, 95% 34%, 100% 58%, 91% 72%, 94% 93%, 76% 84%, 62% 100%, 49% 86%, 31% 97%, 20% 81%, 5% 90%, 7% 62%);
+  transform: scale(0);
+  transition: transform 130ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.poster button .cutout { position: relative; }
+.poster button:focus {
+  outline: none;
+  transform: translateX(2.2vw) rotate(-3deg) scale(1.22);
+}
+.poster button:focus::before { transform: scale(1); }
+.poster button:focus .cutout i { animation: jiggle 300ms steps(2) infinite; }
+.poster button:focus .cutout i:nth-child(even) { animation-delay: -150ms; }
+@keyframes jiggle {
+  50% { transform: rotate(5deg) translateY(-6%); }
+}
+.poster .hint { font-size: max(11px, 1.6vh); }
+
+/* Papel rasgado con los datos de la partida. */
+.ticket {
+  position: absolute;
+  right: 3vw;
+  top: 50%;
+  width: 26em;
+  padding: 2.8em 2em 3.3em;
+  color: var(--ink);
+  font-size: max(12px, 1.55vh); /* todo lo demás va en em: la tarjeta crece con la pantalla */
+  text-shadow: none;
+  background: #fff4d6;
+  clip-path: polygon(0 2%, 7% 0, 15% 3%, 26% 0, 38% 2%, 51% 0, 64% 3%, 78% 0, 90% 2%, 100% 0, 98% 30%, 100% 62%, 98% 98%, 88% 100%, 77% 97%, 63% 100%, 50% 97%, 37% 100%, 24% 98%, 11% 100%, 1% 97%, 2% 55%);
+  transform: translateY(-50%) rotate(4deg);
+  animation: ticket-in 260ms cubic-bezier(0.2, 1.4, 0.4, 1) 160ms backwards;
+}
+@keyframes ticket-in {
+  from { transform: translate(130%, -50%) rotate(30deg); }
+}
+.ticket h2 {
+  margin: 0 0 0.9em;
+  padding: 0.45em 0.55em;
+  font-size: 1.5em;
+  font-weight: 400;
+  color: #fff;
+  background: var(--ink);
+  transform: rotate(-3deg);
+}
+.ticket dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5em;
+  margin: 0;
+}
+.ticket dd { margin: 0; }
+#overlay .ticket p {
+  margin: 1.2em 0;
+  padding: 1em 0;
+  border-block: 3px dashed var(--ink);
+}
+.ticket ul { margin: 0; padding: 0; list-style: none; font-size: 0.85em; }
+.ticket li { display: flex; justify-content: space-between; gap: 10px; }
+.ticket li + li { margin-top: 0.8em; }
+.ticket b { display: flex; gap: 0.3em; }
+.ticket b i { width: 1em; height: 1em; border: 2px solid var(--ink); }
+.ticket b .on { background: var(--disco-magenta); }
+
 /* ---------- Opciones (inicio y pausa) ---------- */
 
 /* Sub-pantalla de menú y pausa: panel centrado encima del overlay. */
@@ -464,6 +640,19 @@ body {
   pointer-events: auto;
 }
 #settings.hidden { display: none; }
+/* En la pausa es otro papel del afiche. */
+#overlay[data-kind="pause"] ~ #settings {
+  left: 42%;
+  padding: 24px 28px;
+  background: var(--ink);
+  border: 0;
+  box-shadow: 10px 10px 0 var(--cheese);
+  rotate: -3deg;
+  animation: settings-in 220ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes settings-in {
+  from { translate: -80vw 0; rotate: -20deg; }
+}
 #settings h2 {
   margin: 0 0 12px;
   font-size: 14px;
@@ -522,7 +711,13 @@ body {
   #hud .money.bump,
   #hud .health.low .health-text,
   #overlay .hint,
-  #overlay[data-kind="gameOver"] h1 {
+  #overlay[data-kind="gameOver"] h1,
+  .shapes i,
+  .big-rat,
+  .ticket,
+  #overlay[data-kind="pause"] ~ #settings,
+  .poster button,
+  .poster button:focus .cutout i {
     animation: none;
   }
   #hud .banner.show { animation: banner-calm 2.2s linear; }

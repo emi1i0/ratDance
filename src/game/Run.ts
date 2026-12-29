@@ -15,7 +15,7 @@ export class Run {
   money = 0; // queso ganado en esta partida
   readonly perks = new PerkSystem();
 
-  constructor(private weaponId: WeaponId, private characterId: CharacterId) {
+  constructor(private weaponId: WeaponId, readonly characterId: CharacterId) {
     this.health = this.maxHealth;
   }
 
