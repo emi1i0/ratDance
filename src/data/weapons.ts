@@ -66,7 +66,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     text: "Mucho daño, muy lenta",
     price: 300,
     damage: 40,
-    fireRate: 1.4,
+    fireRate: 1.5,
     projectiles: 1,
     spread: 0.06,
     projectileSpeed: 60,

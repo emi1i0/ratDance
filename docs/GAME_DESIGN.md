@@ -70,7 +70,7 @@ Nivel por defecto (ajustable): **15 oleadas, jefa en la 5, la 10 y la 15**. Unos
 - Implementados: Cheddar Caliente, Golpe de Hi-Hat, Especias de Frasco, Vaso Descartable Extra,
   Salva de Boliche, Bajón de Medianoche (cura directo, sin migaja) y Rallador de Precisión. Todos salen con la misma
   probabilidad: todavía no hay rareza.
-- **Salva:** los tiros de más pegan el 30%; los propios del arma no pierden daño.
+- **Salva:** los tiros de más pegan el 20%; los propios del arma no pierden daño.
 - **Especias:** el tiro más rápido también pega más fuerte (siempre menos que Cheddar).
 - **Bajón:** lo que cura de más queda de reserva sobre la vida máxima (número y borde verdes). Sin eso no
   servía: se mata con la vida llena y las jefas pegan todo junto.

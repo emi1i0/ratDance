@@ -1,5 +1,17 @@
 # Avances
 
+## 2026-12-29 — Salva y Hi-Hat
+
+- **Salva:** los tiros de más pegan el 20% (antes 30%). Con la Ballesta ganaba el 82%; ahora 61%, y 23% si se mezcla con Cheddar.
+- **Hi-Hat:** +20/40/60% de cadencia (antes +12/24/36%). Era el más flojo combinado con daño.
+- **Ballesta:** vuelve a 1,5 tiros/s: con Salva más floja ya no hacía falta bajarla.
+- **Vaso y Bajón no se tocaron.** Solos rinden poco, pero con dos niveles de Cheddar ganan 35-42% con el Lanzaqueso
+  y 67-70% con la Escopeta; reforzarlos llevaba a la Escopeta a 78-84%.
+
+Bot "medio", 300 partidas, perks al azar: Lanzaqueso 37%, Escopeta 43%, Ballesta 37%, Vinilo 44%, Tostadora 53%.
+
+**Pendiente:** Salva sola sigue floja con las armas que ya tiran en abanico (Escopeta 8%, Tostadora 11%).
+
 ## 2026-12-29 — Vida de las ratas por tramo
 
 - La vida se multiplica por 1 / 1,2 / 1,4 en las oleadas 1-5, 6-10 y 11-15. Las jefas no crecen.
@@ -18,7 +30,7 @@
 Lanzaqueso con un solo perk al máximo: Cheddar 18% → 37%, Especias 33% → 50%, pero Hi-Hat 31% → 11%,
 Bajón 40% → 12% y Vaso 23% → 2%. Con más vida (1 / 1,3 / 1,6), Hi-Hat, Vaso y Bajón quedaban en 3-4%.
 
-**Pendiente:** Salva con la Ballesta sigue muy fuerte (82%): la vida por tramo no lo corrigió.
+Salva con la Ballesta siguió muy fuerte (82%): se corrigió después, ver arriba.
 
 ## 2026-12-28 — Sesión autónoma
 

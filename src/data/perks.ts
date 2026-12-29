@@ -43,9 +43,9 @@ export const PERKS: Record<PerkId, PerkDef> = {
     name: "Golpe de Hi-Hat",
     flavor: "Tss-tss-tss-tss... el ritmo no puede parar.",
     levels: [
-      { text: "+12% de cadencia", mods: { fireRate: 0.12 } },
-      { text: "+24% de cadencia", mods: { fireRate: 0.24 } },
-      { text: "+36% de cadencia", mods: { fireRate: 0.36 } },
+      { text: "+20% de cadencia", mods: { fireRate: 0.2 } },
+      { text: "+40% de cadencia", mods: { fireRate: 0.4 } },
+      { text: "+60% de cadencia", mods: { fireRate: 0.6 } },
     ],
   },
   spices: {
@@ -70,9 +70,9 @@ export const PERKS: Record<PerkId, PerkDef> = {
     name: "Salva de Boliche",
     flavor: "Para los que disparan primero y apuntan después.",
     levels: [
-      { text: "+1 proyectil al 30% de daño", mods: { projectiles: 1, extraDamage: 0.3 } },
-      { text: "+2 proyectiles al 30% de daño", mods: { projectiles: 2, extraDamage: 0.3 } },
-      { text: "+3 proyectiles al 30% de daño", mods: { projectiles: 3, extraDamage: 0.3 } },
+      { text: "+1 proyectil al 20% de daño", mods: { projectiles: 1, extraDamage: 0.2 } },
+      { text: "+2 proyectiles al 20% de daño", mods: { projectiles: 2, extraDamage: 0.2 } },
+      { text: "+3 proyectiles al 20% de daño", mods: { projectiles: 3, extraDamage: 0.2 } },
     ],
   },
   munchies: {
