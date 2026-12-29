@@ -96,7 +96,7 @@ function play({ weapon, character, perks, skill, seed }: SimOptions, scene: Scen
   const weapons = new WeaponSystem(scene, player, rats, run.weapon, canvas.element, () => null, () => {}, () => {}, () => {});
   const bot = new Bot(player, SKILLS[skill], seededRandom(seed + 1_000_003), () => weapons.weapon.projectileSpeed, () => rats.silent);
 
-  waves.start();
+  waves.start(run.perks.total("extraVips"));
   while (!won && run.health > 0 && run.survived < MAX_TIME) {
     run.survived += DT;
     weapons.weapon = run.weapon;
@@ -105,7 +105,10 @@ function play({ weapon, character, perks, skill, seed }: SimOptions, scene: Scen
     waves.update(DT);
     const damage = rats.update(DT);
     weapons.update(DT);
-    run.health -= damage;
+    if (damage > 0) {
+      const shove = run.hurt(damage);
+      if (shove && rats.shove(shove.radius, shove.distance)) run.shoved(shove);
+    }
     damageTaken += damage;
   }
   return { won, wave: waves.wave, time: run.survived, damageTaken, money: run.money };

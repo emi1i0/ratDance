@@ -8,7 +8,7 @@ import { WeaponView } from "../systems/WeaponView";
 import { HitEffects } from "../systems/HitEffects";
 import { AudioSystem } from "../systems/AudioSystem";
 import { DAMAGE_SOUND, GAME_OVER_SOUND, MUSIC } from "../data/audio";
-import type { PerkId } from "../data/perks";
+import { PERKS, type PerkId } from "../data/perks";
 import type { RatType } from "../data/rats";
 import { PERK_CHOICES, PERK_EVERY } from "../data/waves";
 import { Progress } from "../save/progress";
@@ -89,7 +89,10 @@ export class Game {
     );
     this.waves = new WaveSystem(
       this.rats,
-      (wave, notice) => this.hud.showWaveBanner(wave, notice),
+      (wave, notice) => {
+        const gift = wave === 1 && this.run.perks.active[0]; // el que trae el Cocinero
+        this.hud.showWaveBanner(wave, gift ? `Trajiste: ${PERKS[gift.id].name}` : notice);
+      },
       () => (this.waves.wave % PERK_EVERY === 0 ? this.offerPerks() : this.waves.next()),
       () => this.endGame(true),
     );
@@ -170,7 +173,8 @@ export class Game {
     this.effects.update(dt);
 
     if (damage > 0) {
-      this.run.health -= damage;
+      const shove = this.run.hurt(damage);
+      if (shove && this.rats.shove(shove.radius, shove.distance)) this.run.shoved(shove);
       this.damageFlash = DAMAGE_FLASH_OPACITY;
       this.hud.hurt();
       this.audio.damage();
@@ -182,6 +186,7 @@ export class Game {
       wave: this.waves.wave,
       totalWaves: TOTAL_WAVES,
       money: this.run.money,
+      passive: this.run.passive,
     });
   }
 
@@ -356,7 +361,7 @@ export class Game {
     this.armory.leave();
     this.clearRun();
     this.weaponView.show(this.weapons.weapon);
-    this.waves.start();
+    this.waves.start(this.run.perks.total("extraVips"));
   }
 
   private showOverlay(kind: "menu" | "tunnel" | "armory" | "pause" | "perks" | "gameOver" | "victory", html: string): void {

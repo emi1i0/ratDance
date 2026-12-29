@@ -35,7 +35,8 @@ Nivel por defecto (ajustable): **15 oleadas, jefa en la 5, la 10 y la 15**. Unos
 ### Personajes
 - Varios, cada uno con atributos distintos (vida, daño, cadencia, etc. — por definir).
 - Son datos (stats + nombre). En primera persona no se ven; lo visual queda para después.
-- Por ahora, tres placeholder: Cocinero (base), Patovica (más vida, menos cadencia) y DJ (al revés).
+- Tres, con una pasiva cada uno: **Cocinero** (empieza con un perk al azar), **Patovica** (más vida; si lo muerden,
+  las saca volando) y **DJ** (poca vida; gana cadencia con cada muerte hasta que lo muerden).
 
 ### Armas
 - Varias, disparan **proyectiles** (no hitscan) porque algunas tendrán mecánicas dinámicas.

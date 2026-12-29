@@ -192,6 +192,15 @@ body {
   40% { transform: scale(1.25) rotate(-4deg); }
 }
 
+/* Pasiva del personaje, arriba de la vida. El Cocinero no muestra nada. */
+#hud .passive {
+  bottom: 68px;
+  left: 20px;
+  font-size: 13px;
+  color: var(--disco-cyan);
+}
+#hud .passive:empty { display: none; }
+
 #hud .health {
   bottom: 20px;
   left: 20px;

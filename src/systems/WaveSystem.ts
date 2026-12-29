@@ -37,8 +37,9 @@ export class WaveSystem {
   }
 
   /** Arranca la partida desde la oleada 1 (muestra su cartel). */
-  start(): void {
+  start(extraVips = 0): void {
     this.clear();
+    this.extraVips = extraVips;
     this.startWave(1);
   }
 

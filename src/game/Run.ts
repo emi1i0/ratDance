@@ -1,4 +1,4 @@
-import { CHARACTERS, type CharacterId } from "../data/characters";
+import { CHARACTERS, type CharacterId, type Shove } from "../data/characters";
 import type { PerkId } from "../data/perks";
 import type { RatType } from "../data/rats";
 import { WEAPONS, type WeaponDef, type WeaponId } from "../data/weapons";
@@ -15,10 +15,17 @@ export class Run {
   survived = 0; // segundos
   kills = 0;
   private vips = 0; // doradas muertas
+  private streak = 0; // muertes desde la última mordida
+  private shoveAt = 0; // en qué segundo de la partida vuelve a estar listo el empujón
   money = 0; // queso ganado en esta partida
   readonly perks = new PerkSystem();
 
   constructor(private weaponId: WeaponId, readonly characterId: CharacterId) {
+    if (CHARACTERS[characterId].startingPerk) {
+      // Barra Libre no: que el regalo no te saque vida.
+      const gift = this.perks.roll(Infinity, this.weapon).find(({ id }) => id !== "openBar");
+      if (gift) this.perks.take(gift.id);
+    }
     this.health = this.maxHealth;
   }
 
@@ -30,13 +37,40 @@ export class Run {
   get weapon(): WeaponDef {
     const weapon = WEAPONS[this.weaponId];
     const lastStand = this.health < this.maxHealth * LOW_HEALTH ? this.perks.total("lastStand") : 0;
-    const fireRate = weapon.fireRate * CHARACTERS[this.characterId].fireRate * (1 + lastStand);
+    const fireRate = weapon.fireRate * CHARACTERS[this.characterId].fireRate * (1 + lastStand) * (1 + this.streakBonus);
     return this.perks.applyToWeapon({ ...weapon, fireRate, damage: weapon.damage * (1 + this.vips * this.perks.total("vipDamage")) });
+  }
+
+  private get streakBonus(): number {
+    const { streak } = CHARACTERS[this.characterId];
+    return streak ? Math.min(streak.max, this.streak * streak.perKill) : 0;
+  }
+
+  /** Estado de la pasiva para el HUD; vacío si el personaje no tiene nada que mostrar. */
+  get passive(): string {
+    const { shove, streak } = CHARACTERS[this.characterId];
+    const wait = Math.ceil(this.shoveAt - this.survived);
+    if (shove) return wait > 0 ? `Empujón: ${wait} s` : "Empujón listo";
+    return streak ? `Racha +${Math.round(this.streakBonus * 100)}%` : "";
+  }
+
+  /** Aplica una mordida. Devuelve el empujón si el personaje lo tiene listo. */
+  hurt(damage: number): Shove | null {
+    this.health -= damage;
+    this.streak = 0;
+    const { shove } = CHARACTERS[this.characterId];
+    return shove && this.survived >= this.shoveAt ? shove : null;
+  }
+
+  /** El empujón le pegó a alguna: arranca la recarga. */
+  shoved({ cooldown }: Shove): void {
+    this.shoveAt = this.survived + cooldown;
   }
 
   /** Devuelve true si con esta muerte toca congelar a las demás (Paren la Música). */
   ratKilled(type: RatType): boolean {
     this.kills++;
+    this.streak++;
     this.money += type.reward;
     if (Math.random() < this.perks.total("healChance")) {
       this.health = Math.min(this.maxHealth + this.perks.total("overheal"), this.health + this.perks.total("healAmount"));

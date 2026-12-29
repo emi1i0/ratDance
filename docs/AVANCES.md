@@ -1,5 +1,22 @@
 # Avances
 
+## 2026-12-29 — Pasivas de los personajes
+
+- **Cocinero:** empieza con un perk al azar (nunca Barra Libre); el cartel de la oleada 1 dice cuál.
+- **Patovica:** si lo muerden, las que tiene a menos de 4 salen volando a 9. Recarga de 20 s, a la vista en el HUD.
+- **DJ:** +2% de cadencia por muerte, hasta +50%; una mordida corta la racha. Se ve en el HUD.
+
+Bot "medio", 100 partidas por casillero:
+
+| | Lanzaqueso | Escopeta | Ballesta | Vinilo | Tostadora | Promedio |
+|---|---|---|---|---|---|---|
+| Cocinero | 57% | 73% | 79% | 70% | 84% | 73% |
+| Patovica | 56% | 64% | 72% | 72% | 71% | 67% |
+| DJ | 49% | 55% | 70% | 74% | 69% | 63% |
+
+- Los personajes quedaron parejos, pero el juego está más fácil que antes (el Cocinero ganaba 51% al azar). No se tocó
+  la dificultad: los temas la suben y falta saber cómo les va a personas.
+
 ## 2026-12-29 — Siete perks nuevos
 
 Espejito, Colado, Explosión de Levadura, Paren la Música, Último Tema, Lista de Invitados y Barra Libre.

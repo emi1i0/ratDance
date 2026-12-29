@@ -25,6 +25,9 @@ const WINDUP_TIME = 0.9; // segundos frenada y titilando antes de tirar (aviso)
 const THROW_TIME = 1.2; // segundos de vuelo de la rata tirada
 const THROW_HOP = 4; // altura extra del arco
 const THROW_SPREAD = 0.45; // radianes entre las ratas de un mismo tiro
+// Empujón del Patovica.
+const SHOVE_TIME = 0.6; // segundos en el aire
+const SHOVE_HOP = 1.8;
 const SILENCE_WARNING = 1; // segundos de aviso antes de cortar la música
 // Enfurecida: más rápida y al rojo.
 const ENRAGED_SPEED = 2.2; // multiplica la velocidad
@@ -146,15 +149,12 @@ export class RatSystem {
   private advance(rat: Rat, step: number): boolean {
     const { position } = rat.sprite;
     if (rat.conga) {
-      const { back, length } = rat.conga;
       const left = (rat.conga.remaining -= step);
       if (left <= 0) {
         position.copyFrom(rat.goal);
         return true;
       }
-      // Todas siguen la misma curva; se endereza en la ratonera y al llegar.
-      const sway = Math.sin(left * 0.55) * CONGA_SWAY * clamp01(left / 6) * clamp01((length - left) / 4);
-      position.set(rat.goal.x + back.x * left + back.z * sway, rat.goal.y, rat.goal.z + back.z * left - back.x * sway);
+      congaPointToRef(rat, left, position);
       return false;
     }
 
@@ -290,6 +290,26 @@ export class RatSystem {
   private leap(rat: Rat, landing: Vector3, arc: Pick<Leap, "time" | "duration" | "hop">): void {
     const to = new Vector3(landing.x, feetOffset(rat.type), landing.z);
     rat.leap = { ...arc, from: rat.sprite.position.clone(), to };
+  }
+
+  /** Manda volando a `distance` del jugador a las que tenga a menos de `radius`, salvo jefas. False si no había. */
+  shove(radius: number, distance: number): boolean {
+    let any = false;
+    for (const rat of this.alive) {
+      const { x, z } = rat.sprite.position;
+      const current = Math.hypot(x, z);
+      if (rat.type.boss || rat.type.flees || rat.leap || current > radius) continue;
+      const landing = new Vector3(x, 0, z).scaleInPlace(distance / current);
+      if (rat.conga) {
+        // La fila camina sobre su curva: retrocede en ella y cae justo en ese punto, para seguir desde ahí.
+        rat.conga.remaining = distance - reachDistance(rat.type);
+        congaPointToRef(rat, rat.conga.remaining, landing);
+      }
+      this.leap(rat, landing, { time: 0, duration: SHOVE_TIME, hop: SHOVE_HOP });
+      any = true;
+    }
+    if (any) this.onCue("shove");
+    return any;
   }
 
   /** Cuenta hasta el próximo tiro y lo hace. Devuelve true mientras está frenada preparándolo. */
@@ -433,6 +453,13 @@ function wallPoint(wall: number, offset: number, depth: number): Vector3 {
   const sin = Math.sin(angle);
   const cos = Math.cos(angle);
   return new Vector3(offset * cos + depth * sin, 0, depth * cos - offset * sin);
+}
+
+/** Punto de la curva de la conga a `left` del destino. Todas siguen la misma; se endereza en la ratonera y al llegar. */
+function congaPointToRef(rat: Rat, left: number, result: Vector3): void {
+  const { back, length } = rat.conga!;
+  const sway = Math.sin(left * 0.55) * CONGA_SWAY * clamp01(left / 6) * clamp01((length - left) / 4);
+  result.set(rat.goal.x + back.x * left + back.z * sway, rat.goal.y, rat.goal.z + back.z * left - back.x * sway);
 }
 
 /** Avanza el salto; al tocar el piso lo termina y la rata sigue caminando como las demás. */

@@ -1,6 +1,6 @@
 # ratDance — Que cada noche sea distinta
 
-Un hito por vez, en este orden. El 1 está hecho y medido. **Los números de los hitos 2 a 5 son para arrancar: no
+Un hito por vez, en este orden. El 1 y el 2 están hechos y medidos. **Los números de los hitos 3 a 5 son para arrancar: no
 están probados.** Después de cada hito: `npm run build`, `npm run sim` (y `-- personajes` en el 2), jugar una
 partida y anotar en `AVANCES.md`.
 
@@ -26,10 +26,11 @@ partida y algunos encargos desbloquean cosas.
 - Barra Libre iba a ser "no te curás más", pero lo único que cura es Bajón: sin él salía gratis.
 - Lista de Invitados primero curaba y ganaba 1-12%. Sumando daño, 27-65%.
 
-## 2. Pasivas de los personajes
+## 2. Pasivas de los personajes — hecho
 
-Va antes que los temas porque es corto y corrige un desbalance: el DJ ganaba el 64%, el Cocinero el 44% y el
-Patovica el 36% (promedio de las cinco armas, medido antes de los perks nuevos).
+Corrige un desbalance: el DJ ganaba el 64%, el Cocinero el 44% y el
+Patovica el 36% (promedio de las cinco armas, antes de los perks nuevos).
+Quedaron en 63%, 73% y 67%.
 
 | Personaje | Vida | Cadencia | Pasiva |
 |---|---|---|---|
