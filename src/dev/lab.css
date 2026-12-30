@@ -1,0 +1,32 @@
+/* Sala de pruebas: panel a la izquierda; a la derecha queda la sala, y un click ahí sigue la partida. */
+#overlay[data-kind="lab"]:not(.hidden) {
+  display: block;
+  background: none;
+  text-shadow: none;
+}
+.lab {
+  box-sizing: border-box;
+  width: min(56em, 62vw);
+  height: 100%;
+  padding: 1.4em;
+  overflow-y: auto;
+  text-align: left;
+  font-size: max(10px, 1.35vh);
+  background: color-mix(in srgb, var(--plum) 92%, transparent);
+  border-right: 4px solid var(--ink);
+}
+.lab header { display: flex; align-items: center; justify-content: space-between; }
+.lab h2 { margin: 0; font-size: 1.6em; font-weight: 400; color: var(--cheese); }
+.lab section { display: flex; gap: 1em; margin-top: 1em; }
+.lab h3 { flex: 0 0 9.5em; margin: 0.6em 0 0; font-size: 1em; font-weight: 400; color: var(--rat-pink); }
+.lab section div { display: flex; flex-wrap: wrap; gap: 0.5em; }
+.lab button {
+  padding: 0.6em 0.7em;
+  font: 400 1em/1 var(--font-hud);
+  color: #fff;
+  background: var(--ink);
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.lab button:is(.on, [data-action]) { color: var(--ink); background: var(--cheese); }
+.lab button:focus { outline: none; border-color: var(--disco-cyan); }

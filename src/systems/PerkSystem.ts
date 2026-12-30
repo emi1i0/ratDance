@@ -40,6 +40,12 @@ export class PerkSystem {
     this.levels.set(id, (this.levels.get(id) ?? 0) + 1);
   }
 
+  /** Deja un perk en un nivel exacto; 0 lo saca. Solo para la sala de pruebas. */
+  set(id: PerkId, level: number): void {
+    if (level > 0) this.levels.set(id, level);
+    else this.levels.delete(id);
+  }
+
   /** Los que ya tenés, en el orden en que los elegiste. */
   get active(): PerkChoice[] {
     return [...this.levels].map(([id, level]) => ({ id, level }));

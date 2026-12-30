@@ -97,6 +97,12 @@ de `src/data/` (valores placeholder).
 compras y frases. El cuartito (`scene/armory.ts`) es otra `Scene` de Babylon en el mismo motor; `Game.currentScene`
 dice cuál se dibuja. `Progress` guarda el queso, los desbloqueos y la selección; `Run` arma los stats con lo elegido.
 
+La sala de pruebas (`src/dev/Lab.ts`) se engancha a `Game` por `game.lab`, que en el juego normal no existe: cambia cómo
+arranca la partida, qué se abre al soltar el mouse y cuánto tiempo pasa por cuadro.
+
+`intro` presenta a una jefa (`src/ui/bossIntro.ts`): congela la simulación y la mirada, sin soltar el mouse. Termina sola,
+con un click o tecla, o con Esc (que además pausa); recién después sale el cartel de la oleada.
+
 `choice` se activa cada `PERK_EVERY` oleadas (`src/data/waves.ts`) para los perks y antes de las de
 `THEME_WAVES` (`src/data/themes.ts`) para los temas; en las demás la siguiente
 arranca sola. Al activarse suelta el mouse y congela la simulación. Al elegir,

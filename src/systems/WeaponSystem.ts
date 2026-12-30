@@ -153,6 +153,11 @@ export class WeaponSystem {
     }
   }
 
+  /** Olvida un click corto que todavía no disparó; si el botón sigue apretado, dispara igual. */
+  dropQueuedShot(): void {
+    this.shotQueued = false;
+  }
+
   /** Suelta el gatillo. Al perder el mouse capturado puede no llegar el `mouseup`. */
   releaseTrigger(): void {
     this.triggerHeld = false;

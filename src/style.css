@@ -394,7 +394,7 @@ body {
 /* ---------- Pausa y fin de partida: afiche de boliche ---------- */
 
 /* El juego queda atrás en blanco y negro, como una foto impresa. */
-body:is([data-screen="pause"], [data-screen="perks"], [data-screen="gameOver"], [data-screen="victory"]) #renderCanvas { filter: grayscale(1) contrast(1.4) brightness(0.8); }
+body:is([data-screen="pause"], [data-screen="boss"], [data-screen="perks"], [data-screen="gameOver"], [data-screen="victory"]) #renderCanvas { filter: grayscale(1) contrast(1.4) brightness(0.8); }
 body[data-screen] #crosshair { display: none; }
 
 #overlay:is([data-kind="pause"], [data-kind="gameOver"], [data-kind="victory"]):not(.hidden) {
@@ -610,6 +610,90 @@ body[data-screen] #crosshair { display: none; }
   bottom: 3vh;
   font-size: max(10px, 1.5vh);
 }
+
+/* ---------- Presentación de una jefa ---------- */
+
+/* Dos mitades que chocan en diagonal; arriba y abajo asoma la alacena en blanco y negro. */
+#overlay[data-kind="boss"]:not(.hidden) {
+  display: block;
+  overflow: hidden;
+  background: radial-gradient(circle, color-mix(in srgb, var(--boss) 55%, transparent) 30%, transparent 32%) 0 0 / 10px 10px;
+}
+.half {
+  --away: -100vw; /* de dónde entra y a dónde se va */
+  position: absolute;
+  inset: 0;
+  animation: half-in 300ms cubic-bezier(0.1, 0.9, 0.2, 1) backwards;
+}
+.half.boss { --away: 100vw; }
+@keyframes half-in {
+  from { transform: translateX(var(--away)); }
+}
+/* El fondo de color, con borde negro hacia afuera. */
+.half > i, .half > i::before { position: absolute; inset: 0; }
+.half > i { background: var(--ink); clip-path: polygon(0 13%, 58% 5%, 43% 95%, 0 87%); }
+.half > i::before {
+  content: "";
+  background:
+    radial-gradient(circle, rgb(0 0 0 / 0.2) 30%, transparent 33%) 0 0 / 14px 14px,
+    var(--cheese);
+  clip-path: polygon(0 15%, 56.5% 7.2%, 42.3% 92.8%, 0 85%);
+}
+.half.boss > i { clip-path: polygon(58% 5%, 100% 0, 100% 100%, 43% 95%); }
+.half.boss > i::before {
+  background:
+    radial-gradient(circle, rgb(0 0 0 / 0.2) 30%, transparent 33%) 0 0 / 14px 14px,
+    var(--boss);
+  clip-path: polygon(58.6% 7.2%, 100% 2.2%, 100% 97.8%, 44.5% 92.8%);
+}
+.half canvas {
+  position: absolute;
+  height: min(68vh, 46vw);
+  image-rendering: pixelated;
+  filter: contrast(1.15) drop-shadow(0.9vh 0.9vh 0 var(--ink));
+}
+.half.you canvas { left: 9vw; bottom: 8vh; }
+.half.boss canvas { height: min(122vh, 74vw); right: -4vw; bottom: -14vh; z-index: 1; filter: brightness(1.35) contrast(1.15) drop-shadow(0.9vh 0.9vh 0 var(--ink)); }
+/* Las que la acompañan, por detrás. */
+.half.boss canvas:nth-of-type(n + 2) { height: min(50vh, 32vw); right: 26vw; bottom: 44vh; z-index: 0; }
+.half.boss canvas:nth-of-type(3) { right: -7vw; bottom: 48vh; transform: scaleX(-1); }
+/* Si son dos, van a la par y espejadas. */
+.half.boss canvas:first-of-type:nth-last-of-type(2) { height: min(90vh, 52vw); right: -10vw; bottom: 0; }
+.half.boss canvas:nth-of-type(2):last-of-type { height: min(90vh, 52vw); right: 9vw; bottom: 5vh; transform: scaleX(-1); }
+.half h2 {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  font: 400 min(6vh, 3.4vw)/1 var(--font-hud);
+  transform: rotate(-5deg);
+}
+.half.you h2 { left: 3vw; top: 18vh; }
+.half.boss h2 { right: 4vw; bottom: 17vh; font-size: min(9vh, 4.4vw); }
+.half.boss p {
+  position: absolute;
+  z-index: 2;
+  right: 4vw;
+  bottom: 7vh;
+  padding: 0.7em 0.9em;
+  font-size: max(12px, min(2.5vh, 1.5vw));
+  background: var(--ink);
+  transform: rotate(-2deg);
+}
+.vs {
+  position: absolute;
+  z-index: 3;
+  left: 50.3%;
+  top: 48%;
+  font-size: min(14vh, 8vw);
+  translate: -50% -50%;
+  animation: vs-in 200ms cubic-bezier(0.3, 0, 0.6, 1) 260ms backwards;
+}
+@keyframes vs-in {
+  from { opacity: 0; transform: scale(4) rotate(-20deg); }
+}
+/* Se abre y deja ver la oleada (LEAVE en bossIntro.ts). */
+.versus.leaving .half { transform: translateX(var(--away)); transition: transform 280ms cubic-bezier(0.7, 0, 0.9, 0.4); }
+.versus.leaving .vs { transform: scale(0); transition: transform 180ms ease-in; }
 
 /* ---------- Elección de perk ---------- */
 
@@ -924,6 +1008,8 @@ body[data-screen] #crosshair { display: none; }
   #overlay .hint,
   .shapes i,
   .big-rat,
+  .half,
+  .vs,
   .cards button,
   .ticket,
   .bars i,
@@ -933,6 +1019,7 @@ body[data-screen] #crosshair { display: none; }
   .poster button:focus .cutout i {
     animation: none;
   }
+  .versus.leaving :is(.half, .vs) { transform: none; }
   #hud .banner.show { animation: banner-calm 2.2s linear; }
   @keyframes banner-calm {
     0%, 80% { opacity: 1; transform: translateX(-50%); }

@@ -1,5 +1,5 @@
 import { GEAR, GEAR_REWARD, gearShare, type GearId } from "../data/gear";
-import { RAT_TYPES, type RatTypeId } from "../data/rats";
+import { type BossType, isBoss, RAT_TYPES, type RatType, type RatTypeId } from "../data/rats";
 import type { ThemeDef } from "../data/themes";
 import { TIER_HEALTH, WAVES, WAVES_PER_TIER, type WaveDef } from "../data/waves";
 import { shuffle } from "../shuffle";
@@ -12,7 +12,7 @@ export const TOTAL_WAVES = WAVES.length;
 
 export class WaveSystem {
   wave = 0; // 1-based; 0 = todavía no arrancó
-  private perks = new PerkSystem(); // los de la partida: algunos cambian lo que sale
+  perks = new PerkSystem(); // los de la partida: algunos cambian lo que sale
   private gearLeft = 0; // cuántas con facha faltan salir
   private theme: ThemeDef | null = null; // tema de esta oleada
   private spawnInterval = 0;
@@ -22,7 +22,7 @@ export class WaveSystem {
 
   constructor(
     private rats: RatSystem,
-    private onWaveStart: (wave: number, notice?: string) => void,
+    private onWaveStart: (wave: number, notice?: string, boss?: BossType) => void,
     /** Oleada limpia (salvo la última): no sigue hasta que se llame a `next`. */
     private onWaveCleared: () => void,
     private onAllCleared: () => void,
@@ -35,14 +35,7 @@ export class WaveSystem {
         const id = this.takeNext();
         const type = RAT_TYPES[id];
         const { size = 1, speed = 1 } = this.theme ?? {};
-        const gear = this.pickGear(id);
-        this.rats.spawn({
-          ...type,
-          size: type.size * size,
-          speed: type.speed * speed * ((gear && GEAR[gear].speed) ?? 1),
-          reward: type.reward * (gear ? GEAR_REWARD : 1),
-          gear,
-        });
+        this.rats.spawn(dress({ ...type, size: type.size * size, speed: type.speed * speed }, this.pickGear(id)));
         this.spawnTimer = this.spawnInterval;
       }
     } else if (this.rats.rats.length === 0) {
@@ -52,11 +45,17 @@ export class WaveSystem {
     }
   }
 
-  /** Arranca la partida desde la oleada 1 (muestra su cartel). */
-  start(perks: PerkSystem): void {
+  /** Arranca la partida (muestra el cartel). Solo la sala de pruebas la empieza en otra oleada o con un tema. */
+  start(perks: PerkSystem, wave = 1, theme: ThemeDef | null = null): void {
     this.clear();
     this.perks = perks;
-    this.startWave(1);
+    this.theme = theme;
+    this.startWave(wave);
+  }
+
+  /** No sale ninguna más en esta oleada. Solo para la sala de pruebas. */
+  skipRest(): void {
+    this.queue = [];
   }
 
   /** Arranca la oleada siguiente, con un tema si se eligió alguno. */
@@ -111,9 +110,17 @@ export class WaveSystem {
     this.gearLeft = Math.round(this.queue.filter(canWear).length * gearShare(wave));
     this.spawnTimer = 0;
     this.clearTimer = CLEAR_DELAY;
-    this.onWaveStart(wave, this.theme?.name ?? def.notice ?? this.queue.map((id) => RAT_TYPES[id].boss).find(Boolean));
+    this.onWaveStart(wave, this.theme?.name ?? def.notice, this.queue.map((id) => RAT_TYPES[id]).find(isBoss));
   }
 }
+
+/** Le pone un accesorio a un tipo de rata, con su maña y su queso. */
+export const dress = (type: RatType, gear?: GearId): RatType => ({
+  ...type,
+  speed: type.speed * ((gear && GEAR[gear].speed) ?? 1),
+  reward: type.reward * (gear ? GEAR_REWARD : 1),
+  gear,
+});
 
 /** Las que pueden salir con facha: las comunes de a pie. */
 const canWear = (id: RatTypeId) => id === "common" || id === "runner" || id === "chonk";

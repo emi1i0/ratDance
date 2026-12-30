@@ -18,7 +18,8 @@ export class Progress {
   justPaid: JobId | null = null; // el último cobrado, hasta que la Rata lo comente
   private characters = new Set<CharacterId>([DEFAULT_CHARACTER]);
 
-  constructor() {
+  /** `persist` en false: lee lo guardado pero no lo cambia (sala de pruebas). */
+  constructor(private persist = true) {
     this.load();
   }
 
@@ -109,6 +110,7 @@ export class Progress {
   }
 
   private save(): void {
+    if (!this.persist) return;
     const { cheese, weapon, character, jobId } = this;
     const data = { cheese, weapon, character, job: jobId, jobsDone: [...this.jobsDone], weapons: [...this.weapons], characters: [...this.characters] };
     try {

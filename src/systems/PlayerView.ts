@@ -10,6 +10,7 @@ const MAX_PITCH = Math.PI / 2 - 0.05;
 export class PlayerView {
   readonly camera: FreeCamera;
   sensitivity = 1; // multiplicador elegido en Opciones
+  still = false; // la mirada no sigue al mouse (presentación de una jefa)
 
   constructor(scene: Scene, private canvas: HTMLCanvasElement, private onLockChange: (locked: boolean) => void) {
     // FreeCamera: cámara con posición + rotación (euler) libres, como una PerspectiveCamera.
@@ -53,7 +54,7 @@ export class PlayerView {
   }
 
   private look(e: MouseEvent): void {
-    if (!this.isLocked) return;
+    if (!this.isLocked || this.still) return;
     const k = BASE_SENSITIVITY * this.sensitivity;
     const rot = this.camera.rotation;
     rot.y += e.movementX * k;

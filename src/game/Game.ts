@@ -12,11 +12,13 @@ import { DAMAGE_SOUND, GAME_OVER_SOUND, MUSIC } from "../data/audio";
 import type { JobDef } from "../data/jobs";
 import { PERKS, type PerkId } from "../data/perks";
 import { THEME_WAVES, type ThemeDef, type ThemeId } from "../data/themes";
-import type { RatType } from "../data/rats";
+import type { BossType, RatType } from "../data/rats";
 import { PERK_CHOICES, PERK_EVERY } from "../data/waves";
+import type { Lab } from "../dev/Lab";
 import { Progress } from "../save/progress";
 import { Armory } from "./Armory";
 import { Run } from "./Run";
+import { BossIntro } from "../ui/bossIntro";
 import { Hud } from "../ui/hud";
 import { Threats } from "../ui/threats";
 import { endScreen, menuScreen, pauseScreen, perkScreen, themeScreen } from "../ui/screens";
@@ -32,9 +34,10 @@ const MENU_TURN = 0.07; // radianes por segundo que gira la cámara en el menú
 
 // "menu" es la pantalla inicial. Sin mouse capturado no corre la simulación ("paused").
 // "choice": cada PERK_EVERY oleadas, simulación congelada y mouse libre para elegir.
+// "intro": presentación de una jefa, simulación congelada con el mouse todavía capturado.
 // "armory": elegir equipo con la Rata Rambo, desde el menú o el fin de partida.
 // "gameOver" cubre el fin de la partida, tanto si moriste como si ganaste.
-type State = "menu" | "armory" | "paused" | "playing" | "choice" | "gameOver";
+type State = "menu" | "armory" | "paused" | "playing" | "intro" | "choice" | "gameOver";
 
 export interface GameUI {
   overlay: HTMLElement;
@@ -47,9 +50,12 @@ export interface GameUI {
 
 /** Dueño de los sistemas y de la máquina de estados. */
 export class Game {
+  lab?: Lab; // sala de pruebas; no existe en el juego normal
   private state: State = "menu";
-  private progress = new Progress();
-  private run = this.newRun();
+  private progress: Progress;
+  private run: Run;
+  private nextBoss: BossType | null = null; // jefa de esta oleada que falta presentar
+  private intro: BossIntro | null = null;
   private jobDone = false; // el encargo activo, en esta partida
   private damageFlash = 0;
   private nextBlastSound = 0;
@@ -68,7 +74,9 @@ export class Game {
   private party: Party; // las ratas que bailan en el menú
   private calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  constructor(private scene: Scene, canvas: HTMLCanvasElement, private ui: GameUI) {
+  constructor(private scene: Scene, canvas: HTMLCanvasElement, private ui: GameUI, testing = false) {
+    this.progress = new Progress(!testing);
+    this.run = this.newRun();
     this.hud = new Hud(ui.hud);
     this.player = new PlayerView(scene, canvas, (locked) => this.onLockChange(locked));
     const settings = loadSettings();
@@ -94,7 +102,9 @@ export class Game {
     );
     this.waves = new WaveSystem(
       this.rats,
-      (wave, notice) => {
+      (wave, notice, boss) => {
+        this.nextBoss = boss ?? null;
+        if (boss) return; // el cartel sale después de la presentación
         const gift = wave === 1 && this.run.perks.active[0]; // el que trae el Cocinero
         this.hud.showWaveBanner(wave, gift ? `Trajiste: ${PERKS[gift.id].name}` : notice);
       },
@@ -104,6 +114,7 @@ export class Game {
     this.effects = new HitEffects(scene, ui.hitmarker);
     ui.overlay.addEventListener("click", (e) => this.onOverlayClick(e));
     window.addEventListener("keydown", (e) => this.onKey(e));
+    window.addEventListener("mousedown", () => this.intro?.skip());
     ui.overlay.addEventListener("focusin", () => this.audio.menuMove());
     // El mouse y las flechas mueven la misma selección: nunca hay dos opciones marcadas.
     ui.overlay.addEventListener("mouseover", (e) => (e.target as HTMLElement).closest("button")?.focus());
@@ -167,11 +178,14 @@ export class Game {
     if (this.state === "armory") this.armory.update(dt);
     this.party.setVisible(this.state === "menu" || this.armory.flying);
     this.party.update(dt, this.armory.flying);
+    if (this.state === "intro" && this.intro?.update(dt)) this.endIntro();
     if (this.state !== "playing") return;
+    if (this.nextBoss) return this.startIntro(this.nextBoss);
 
+    if (this.lab) dt = this.lab.tick(dt);
     this.run.survived += dt;
     this.weapons.weapon = this.run.weapon; // Último Tema cambia la cadencia según la vida
-    this.waves.update(dt);
+    if (this.waves.wave > 0) this.waves.update(dt); // 0: la sala libre de las pruebas
     const damage = this.rats.update(dt);
     this.weapons.update(dt);
     this.gear.update(this.rats.rats);
@@ -218,7 +232,8 @@ export class Game {
   }
 
   private newRun(): Run {
-    return new Run(this.progress.weapon, this.progress.character, this.progress.lockedPerks);
+    const run = new Run(this.progress.weapon, this.progress.character, this.lab ? [] : this.progress.lockedPerks);
+    return this.lab?.prepare(run) ?? run;
   }
 
   private onRatKilled(type: RatType, feat?: Feat): void {
@@ -292,19 +307,50 @@ export class Game {
   private onLockChange(locked: boolean): void {
     if (!locked) this.weapons.releaseTrigger();
     if (locked) {
-      // El HUD se muestra antes de arrancar: el cartel de la oleada 1 se anima dentro de él.
-      this.ui.hud.classList.remove("hidden");
+      this.ui.hud.classList.remove("hidden"); // antes de arrancar: el cartel de la oleada 1 se anima dentro de él
       // Desde la pausa la partida sigue; desde cualquier otra pantalla arranca una nueva.
       if (this.state !== "paused") this.startRun();
       this.state = "playing";
       this.audio.resume();
       this.audio.unmask(this.rats.musicOff);
-      this.ui.overlay.classList.add("hidden");
-      delete document.body.dataset.screen;
-    } else if (this.state === "playing") {
+      this.hideOverlay();
+    } else if (this.state === "playing" || this.state === "intro") {
+      if (this.state === "intro") this.endIntro(); // con Esc también se saltea
       this.state = "paused";
-      this.showPause();
+      if (this.lab) this.lab.open();
+      else this.showPause();
     }
+  }
+
+  /** Congela la partida y presenta a la jefa. No suelta el mouse: después se sigue jugando sin clickear nada. */
+  private startIntro(boss: BossType): void {
+    this.nextBoss = null;
+    this.state = "intro";
+    this.player.still = true;
+    this.showOverlay("boss", "");
+    this.intro = new BossIntro(this.ui.overlay, boss, this.run.characterId, this.calm);
+    this.audio.bossIntro();
+    if (boss.silences) {
+      // la DJ se presenta cortando la música
+      this.audio.ratCue("scratch");
+      this.audio.ratCue("silence");
+    }
+  }
+
+  private endIntro(): void {
+    this.intro = null;
+    this.state = "playing";
+    this.player.still = false;
+    this.weapons.dropQueuedShot(); // el click que salteó la presentación no dispara
+    this.audio.unmask(this.rats.musicOff);
+    if (this.waves.wave > 0) this.hud.showWaveBanner(this.waves.wave);
+    this.ui.hud.classList.remove("hidden");
+    this.hideOverlay();
+  }
+
+  private hideOverlay(): void {
+    this.ui.overlay.classList.add("hidden");
+    delete document.body.dataset.screen;
   }
 
   private endGame(won: boolean): void {
@@ -354,6 +400,7 @@ export class Game {
   private onKey(e: KeyboardEvent): void {
     const { classList } = this.ui.overlay;
     if (classList.contains("hidden") || classList.contains("options-open")) return;
+    if (this.state === "intro") return this.intro?.skip();
     if (this.state === "armory") {
       if (!this.armory.inside) return this.armory.skip();
       if (e.key === "Escape") return this.armoryBack();
@@ -416,6 +463,7 @@ export class Game {
     this.audio.unmask();
     this.hud.notice("");
     this.run = this.newRun();
+    this.nextBoss = null;
     this.jobDone = false;
     this.weapons.weapon = this.run.weapon;
     this.rats.clear();
@@ -429,10 +477,11 @@ export class Game {
     this.armory.leave();
     this.clearRun();
     this.weaponView.show(this.weapons.weapon);
-    this.waves.start(this.run.perks);
+    if (this.lab) this.lab.start();
+    else this.waves.start(this.run.perks);
   }
 
-  private showOverlay(kind: "menu" | "tunnel" | "armory" | "chat" | "pause" | "perks" | "gameOver" | "victory", html: string): void {
+  private showOverlay(kind: "menu" | "tunnel" | "armory" | "chat" | "lab" | "pause" | "boss" | "perks" | "gameOver" | "victory", html: string): void {
     this.ui.overlay.dataset.kind = kind; // el CSS cambia el estilo según el tipo
     this.ui.overlay.innerHTML = html;
     this.ui.overlay.classList.remove("hidden");

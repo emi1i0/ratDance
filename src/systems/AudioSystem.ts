@@ -213,6 +213,15 @@ export class AudioSystem {
     this.sweep("square", 220, 55, 0.18, 0.35);
   }
 
+  /** Presentación de una jefa: entran las dos mitades y cae el "VS" (a la vez que en el CSS). */
+  bossIntro(): void {
+    this.noise("bandpass", 500, 4500, 0.2, 0.5);
+    setTimeout(() => {
+      this.explosion();
+      this.sweep("sawtooth", 300, 60, 0.8, 0.25);
+    }, 380);
+  }
+
   /** Una sílaba de la Rata Rambo: gruñidito ronco. */
   talk(): void {
     const pitch = 170 * jitter(0.25);

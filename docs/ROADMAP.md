@@ -62,10 +62,15 @@ El plan completo de contenido, con su análisis, está en `PLAN_CONTENIDO.md` (p
 - [x] **Menú principal** — título en letras recortadas al compás, cámara que gira y ratas bailando en la pista; al
   darle a "Jugar" se abren para dejarte pasar.
 - [x] **Perks y fin de partida** — perks como papeles repartidos; el final es el afiche en rojo o, si ganaste, en verde.
+- [x] **Presentación de las jefas** — afiche de pelea entre tu personaje y la jefa, antes de las oleadas 5, 10 y 15.
+- [x] **Sala de pruebas** — `/#pruebas`: arma cualquier situación sin jugar hasta ella.
+- [ ] **Sorteo de jefas** — que no salgan siempre las mismas. Espera a que haya más (ver `PLAN_CONTENIDO.md`).
 - [ ] **Balance** — ajustar vida, cantidad de ratas, armas, personajes y precios según esas partidas.
 - [x] **Detalles** — efecto al curarse y chillido de las corredoras al asomarse.
 
 Antes de publicar:
+- [ ] Decidir si la sala de pruebas (`/#pruebas`) sigue pública. Se deja así por ahora, para facilitar las pruebas; para
+  que exista solo en desarrollo, sumar `import.meta.env.DEV &&` a la condición de `testing` en `src/main.ts`.
 - [ ] Volver a poner precios en la armería: `FREE_SHOP = false` en `src/data/shop.ts` (hoy está todo
   gratis para probar más cómodo). Los precios siguen en `weapons.ts` y `characters.ts`; revisarlos.
 

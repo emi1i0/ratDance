@@ -14,7 +14,7 @@ export interface RatType {
   speed: number; // unidades por segundo
   damagePerSecond: number;
   reward: number; // queso al morir
-  boss?: string; // solo jefas: aviso en el cartel de la oleada. Salen por las ratoneras grandes
+  boss?: BossCard; // solo jefas: su presentación. Salen por las ratoneras grandes
   leaps?: boolean; // salta desde un estante en vez de salir de una ratonera
   // Cada `every` segundos se frena y tira `count` ratas que caen a `landDistance` del jugador.
   throws?: { type: RatTypeId; count: number; every: number; landDistance: number };
@@ -28,6 +28,17 @@ export interface RatType {
   gear?: GearId; // lo que lleva puesto; se lo pone WaveSystem
   twins?: boolean; // salen dos juntas, de paredes opuestas; si muere una, la otra se enfurece
 }
+
+/** Afiche con el que se presenta una jefa. */
+export interface BossCard {
+  title: string;
+  hint: string; // cómo pelearle, en una línea
+  color: string; // su lado del afiche; que contraste con el tinte
+}
+
+export type BossType = RatType & { boss: BossCard };
+
+export const isBoss = (type: RatType): type is BossType => !!type.boss;
 
 export type RatTypeId = "common" | "runner" | "chonk" | "thrower" | "twins" | "shy" | "vip" | "conga" | "bat" | "djBoss";
 
@@ -65,7 +76,7 @@ export const RAT_TYPES: Record<RatTypeId, RatType> = {
     speed: 1.2,
     damagePerSecond: 40,
     reward: 50,
-    boss: "Viene la lanzadora",
+    boss: { title: "La Lanzadora", hint: "Cuando se frena, te tira corredoras", color: "#2a9df4" },
     throws: { type: "runner", count: 2, every: 4, landDistance: 8 },
   },
   djBoss: {
@@ -76,7 +87,7 @@ export const RAT_TYPES: Record<RatTypeId, RatType> = {
     speed: 1.1,
     damagePerSecond: 40,
     reward: 80,
-    boss: "Viene la DJ: si corta la música, no dispares",
+    boss: { title: "La DJ", hint: "Si corta la música, no dispares", color: "#ff2bd6" },
     silences: { every: 5, duration: 2 },
   },
   twins: {
@@ -87,7 +98,7 @@ export const RAT_TYPES: Record<RatTypeId, RatType> = {
     speed: 1.2,
     damagePerSecond: 35,
     reward: 50,
-    boss: "Vienen las gemelas",
+    boss: { title: "Las Gemelas", hint: "Si cae una, la otra se enfurece", color: "#18b85a" },
     twins: true,
   },
 };

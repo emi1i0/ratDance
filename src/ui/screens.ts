@@ -1,3 +1,4 @@
+import type { BossType } from "../data/rats";
 import { CHARACTERS } from "../data/characters";
 import { JOBS, type JobDef, type JobId } from "../data/jobs";
 import { PERKS, type PerkId } from "../data/perks";
@@ -6,6 +7,7 @@ import { WEAPONS } from "../data/weapons";
 import type { Run } from "../game/Run";
 import type { ArmoryItem } from "../scene/armory";
 import type { PerkChoice } from "../systems/PerkSystem";
+import { PORTRAIT } from "./portrait";
 
 // HTML de las pantallas del overlay. Los botones llevan `data-action`; `Game` atiende los clicks.
 
@@ -59,6 +61,18 @@ export const endScreen = (won: boolean, run: Run, wave: number, totalWaves: numb
 };
 
 const POSTER_BACK = `<div class="shapes"><i></i><i></i><i></i></div><div class="big-rat"></div>`;
+
+/** Afiche de pelea. `BossIntro` dibuja las ratas en los canvas: primero tu personaje y después las `cast` de la jefa. */
+export const bossScreen = ({ boss }: BossType, cast: number, player: string): string => {
+  const portrait = `<canvas width="${PORTRAIT.width}" height="${PORTRAIT.height}"></canvas>`;
+  return (
+    `<div class="versus">` +
+    `<div class="half you"><i></i>${portrait}<h2 aria-label="${player}">${cutout(player)}</h2></div>` +
+    `<div class="half boss"><i></i>${portrait.repeat(cast)}<h2 aria-label="${boss.title}">${cutout(boss.title)}</h2><p>${boss.hint}</p></div>` +
+    `<div class="vs" aria-hidden="true">${cutout("VS")}</div>` +
+    `</div>`
+  );
+};
 
 /** Papel rasgado con los números, el equipo y los perks de la partida. */
 const runTicket = (run: Run, title: string, rows: Record<string, string | number>, prize: string | null = null): string =>

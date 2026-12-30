@@ -178,6 +178,9 @@ Opinión sobre lo anterior, para decidir. Tampoco es definitivo.
 
 ## Jefas
 - Propuesta de sorteo: 5, Lanzadora o Reina de la Conga; 10, Gemelas o DJ; 15, Rey Rata.
+  El usuario lo confirmó como idea el 2026-12-30, para cuando haya más jefas. Con dos nuevas (Reina y Rey) alcanza.
+  Se sortea dentro de cada puesto y no todas con todas: la vida de cada jefa está pensada para su oleada. La
+  presentación ya depende de la jefa (`boss` en `rats.ts`) y no de la oleada, así que no hay que tocarla.
 - **DJ** en la 10: combina música, luces y castigo; en la 5 todavía se está aprendiendo.
 - **Mamushka Madre:** para después; repite la idea de la Mamushka.
 - **Rey Rata:** el mejor cierre. Tiene que quedar claro a cuál de las seis pegarle.

@@ -21,15 +21,21 @@ resize();
 const scene = new Scene(engine);
 scene.clearColor = new Color4(0.08, 0.05, 0.12, 1);
 
+// Sala de pruebas: `/#pruebas`. Se baja solo si se la pide, y no guarda progreso.
+const testing = location.hash === "#pruebas";
+window.addEventListener("hashchange", () => location.reload());
+
 const updateEnvironment = createEnvironment(scene);
+const overlay = document.getElementById("overlay") as HTMLDivElement;
 const game = new Game(scene, canvas, {
-  overlay: document.getElementById("overlay") as HTMLDivElement,
+  overlay,
   damage: document.getElementById("damage") as HTMLDivElement,
   hitmarker: document.getElementById("hitmarker") as HTMLDivElement,
   hud: document.getElementById("hud") as HTMLDivElement,
   threats: document.getElementById("threats") as HTMLDivElement,
   settings: document.getElementById("settings") as HTMLDivElement,
-});
+}, testing);
+if (testing) void import("./dev/Lab").then(({ Lab }) => new Lab(game, overlay));
 
 engine.runRenderLoop(() => {
   // getDeltaTime(): ms desde el frame anterior; lo acotamos para evitar saltos tras cambiar de pestaña.

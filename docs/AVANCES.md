@@ -1,5 +1,21 @@
 # Avances
 
+## 2026-12-30 — Sala de pruebas
+
+- `/#pruebas` abre un panel para arrancar en cualquier oleada o tema, soltar ratas (con o sin accesorio), presentar
+  jefas, abrir pantallas y cambiar arma, personaje, perks, vida y velocidad. Tab vuelve al panel desde cualquier lado.
+- No guarda progreso ni cobra encargos. Lo elegido se recuerda al recargar, mientras la pestaña siga abierta.
+- También anda en el sitio publicado, pero se baja solo si se la pide. No hay ningún enlace que lleve ahí.
+- Al agregar una rata, un arma, un perk, un tema o una jefa en `src/data/`, aparece sola en el panel.
+
+## 2026-12-30 — Presentación de las jefas
+
+- Antes de las oleadas 5, 10 y 15, afiche de pelea: tu personaje contra la jefa, con "VS" y una pista. Dura 3 s y se
+  saltea con un click (que no dispara) o una tecla, pasados 0,6 s. La DJ se presenta cortando la música.
+- Título, pista y color de cada una están en `boss` (`src/data/rats.ts`); acompañantes y música salen de sus mecánicas.
+- Las ratas se dibujan en un canvas (`src/ui/portrait.ts`), para teñirlas y ponerles el accesorio del personaje.
+- Probado en Firefox: tres tamaños de pantalla, sin animaciones, Esc, saltear, salir al menú y una noche completa.
+
 ## 2026-12-29 — Encargos de la Rata Rambo
 
 - Ocho encargos (`src/data/jobs.ts`), uno en curso por vez.

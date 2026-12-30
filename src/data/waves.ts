@@ -6,7 +6,7 @@ import type { RatTypeId } from "./rats";
 export interface WaveDef {
   rats: Partial<Record<RatTypeId, number>>; // tipo → cantidad (twins: 1 son las dos; conga: 1 es la fila entera)
   spawnInterval: number; // segundos entre ratas
-  notice?: string; // se lee en el cartel; las jefas ya traen el suyo
+  notice?: string; // se lee en el cartel; las jefas tienen su propia presentación
 }
 
 // Cada cuántas oleadas se elige un perk. Con 3 salen 4 por partida: tras la 3, 6, 9 y 12.
