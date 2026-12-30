@@ -192,6 +192,15 @@ body {
   40% { transform: scale(1.25) rotate(-4deg); }
 }
 
+/* Encargo de la Rata Rambo, debajo del queso. */
+#hud .job {
+  top: 72px;
+  right: 20px;
+  font-size: 12px;
+}
+#hud .job:empty { display: none; }
+#hud .job.done { color: var(--ink); text-shadow: none; background: var(--cheese); }
+
 /* Pasiva del personaje, arriba de la vida. El Cocinero no muestra nada. */
 #hud .passive {
   bottom: 68px;
@@ -673,6 +682,7 @@ body[data-screen] #crosshair { display: none; }
   rotate: -4deg;
 }
 .paper strong { font-size: 1.35em; font-weight: 400; line-height: 1.35; }
+.ticket .prize { padding: 0.6em; background: var(--cheese); }
 .paper .prize { padding: 0.3em 0.6em; background: var(--cheese); }
 .paper em { margin-top: auto; font-size: 0.75em; font-style: normal; } /* las frases quedan alineadas abajo */
 
@@ -758,6 +768,74 @@ body[data-screen] #crosshair { display: none; }
 @keyframes bar {
   from { transform: scaleX(0); }
 }
+
+/* ---------- Charla con Rambo ---------- */
+
+#overlay[data-kind="chat"]:not(.hidden) {
+  display: block;
+  text-align: left;
+  background: none;
+}
+.chat {
+  position: absolute;
+  top: 50%;
+  right: 4vw;
+  width: min(50vw, 46em);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2.2vh;
+  font: 400 max(12px, 2vh)/1.5 var(--font-hud);
+  transform: translateY(-50%);
+}
+/* El pico del globo apunta a la rata, a la izquierda. */
+#overlay .chat .speech {
+  position: static;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 7.5em;
+  margin: 0;
+  padding: 1.3em 2em 1.3em 3em;
+  font-size: 1.1em;
+  clip-path: polygon(5% 4%, 100% 0, 98% 95%, 6% 100%, 5% 62%, 0 46%, 5% 42%);
+}
+.deal {
+  width: 88%;
+  margin-left: 6%;
+  box-sizing: border-box;
+  padding: 1.2em 1.6em;
+  color: var(--ink);
+  text-shadow: none;
+  background: #fff4d6;
+  clip-path: polygon(0 3%, 24% 0, 51% 3%, 78% 0, 100% 2%, 99% 97%, 74% 100%, 49% 97%, 22% 100%, 1% 98%);
+  rotate: 1deg;
+  animation: ticket-in 260ms cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.deal h2 { display: flex; justify-content: space-between; align-items: center; margin: 0 0 0.5em; font-size: 1.2em; font-weight: 400; }
+.deal small { padding: 0.4em 0.7em; font-size: 0.7em; line-height: 1; background: var(--cheese); rotate: -3deg; }
+#overlay .deal p { margin: 0; }
+#overlay .deal .pay { margin-top: 0.6em; font-size: 0.85em; }
+.deal b { font-weight: 400; background: var(--cheese); }
+.replies { display: flex; flex-direction: column; align-items: flex-start; gap: 0.7em; margin-left: 6%; }
+.replies button {
+  padding: 0.6em 1.4em 0.6em 1em;
+  font: inherit;
+  line-height: 1.2;
+  color: #fff;
+  text-shadow: none;
+  background: var(--ink);
+  border: 0;
+  clip-path: polygon(0 0, 100% 6%, 97% 100%, 1% 94%);
+  cursor: pointer;
+  transition: transform 110ms cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+.replies button:focus {
+  outline: none;
+  color: var(--ink);
+  background: var(--cheese);
+  transform: translateX(1.2em) scale(1.08);
+}
+#overlay .chat .count { margin: 0 0 0 6%; font-size: 0.8em; }
 
 /* ---------- Opciones (inicio y pausa) ---------- */
 

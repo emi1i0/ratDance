@@ -51,10 +51,14 @@ const SHY_ANGLE = 0.8; // radianes que se desvía a cada lado
 const SHY_LEG = 4; // cuánto se acerca antes de cambiar de lado
 const SHY_STRAIGHT = 3; // desde esta distancia va derecho
 const PERCH_SPREAD = 16; // hasta dónde se aleja del centro del estante
+const TWINS_GAP = 5; // segundos entre una gemela y la otra para que cuente como hazaña
 const MAX_RATS = 200;
 const HIT_FLASH_TIME = 0.08; // segundos que la rata queda blanca al recibir un impacto
 const BRIGHTNESS = 1.4; // aclara el sprite para que se distinga del fondo
 const HIT_FLASH_BRIGHTNESS = 3; // el color del sprite multiplica la textura: >1 la aclara
+
+/** Hazañas que se premian: la conga matada de atrás para adelante y las gemelas casi juntas. */
+export type Feat = "conga" | "twins";
 
 export interface Rat {
   sprite: Sprite;
@@ -68,10 +72,11 @@ export interface Rat {
   leap?: Leap; // solo mientras está asomada al estante o en el aire
   actionTimer: number; // segundos hasta la próxima acción de la jefa (tirar ratas o cortar la música)
   sibling?: Rat; // la otra gemela, mientras viva
+  alone: number; // segundos desde que murió la otra
   enraged: boolean;
   still: boolean; // con el baile frenado
   ceiling: boolean; // todavía va por el techo
-  conga?: { line: Rat[]; remaining: number; length: number; back: Vector3 }; // `back`: del destino a la ratonera
+  conga?: { line: Rat[]; order: { broken: boolean }; remaining: number; length: number; back: Vector3 }; // `back`: del destino a la ratonera
 }
 
 interface Leap {
@@ -106,7 +111,7 @@ export class RatSystem {
   constructor(
     scene: Scene,
     private player: PlayerView,
-    private onKill: (type: RatType) => void,
+    private onKill: (type: RatType, feat?: Feat) => void,
     private onCue: (cue: RatCue) => void,
   ) {
     // SpriteManager: dibuja muchos sprites de un mismo spritesheet en un solo draw call.
@@ -122,6 +127,7 @@ export class RatSystem {
   update(dt: number): number {
     // Va antes del corte de música: a las congeladas también se les apaga el destello de un impacto.
     for (const rat of this.alive) {
+      if (rat.type.twins && !rat.sibling) rat.alone += dt;
       if (rat.flash > 0) {
         rat.flash -= dt;
       } else {
@@ -272,6 +278,7 @@ export class RatSystem {
   private spawnConga(type: RatType, count: number): void {
     const { point } = this.pickHole(type);
     const line: Rat[] = [];
+    const order = { broken: false }; // compartido por la fila: si murió una con alguien atrás
     for (let i = 0; i < count; i++) {
       const rat = this.create(type, point);
       if (!rat) return;
@@ -280,7 +287,7 @@ export class RatSystem {
       rat.goal.set(Math.sin(angle) * reach, rat.goal.y, Math.cos(angle) * reach);
       const back = new Vector3(point.x - rat.goal.x, 0, point.z - rat.goal.z);
       const length = back.length();
-      rat.conga = { line, length, remaining: length + i * CONGA_GAP, back: back.normalize() };
+      rat.conga = { line, order, length, remaining: length + i * CONGA_GAP, back: back.normalize() };
       rat.emerging = EMERGE_TIME + (i * CONGA_GAP) / type.speed;
       this.advance(rat, 0); // la ubica en su lugar de la fila
       line.push(rat);
@@ -315,6 +322,7 @@ export class RatSystem {
       goal,
       actionTimer: type.throws?.every ?? type.silences?.every ?? 0,
       enraged: false,
+      alone: 0,
       still: false,
       ceiling: false,
     };
@@ -481,12 +489,19 @@ export class RatSystem {
       for (const other of followers) other.enraged = true;
       if (followers.length) this.onCue("enrage");
     }
+    let feat: Feat | undefined;
+    if (rat.conga) {
+      const { line, order } = rat.conga;
+      order.broken ||= line.slice(line.indexOf(rat) + 1).some((other) => this.alive.includes(other));
+      if (isLeader(rat) && !order.broken) feat = "conga";
+    }
+    if (rat.type.twins && !rat.sibling && rat.alone < TWINS_GAP) feat = "twins";
     if (rat.sibling) {
       rat.sibling.enraged = true;
       rat.sibling.sibling = undefined;
       this.onCue("enrage");
     }
-    this.onKill(rat.type);
+    this.onKill(rat.type, feat);
   }
 }
 

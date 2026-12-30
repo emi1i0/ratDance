@@ -80,12 +80,12 @@ function play({ weapon, character, perks, theme, skill, seed }: SimOptions, scen
   let won = false;
   let damageTaken = 0;
 
-  const rats: RatSystem = new RatSystem(scene, player, (type) => void (run.ratKilled(type) && rats.freeze(run.perks.total("freezeTime"))), () => {});
+  const rats: RatSystem = new RatSystem(scene, player, (type, feat) => void (run.ratKilled(type, feat) && rats.freeze(run.perks.total("freezeTime"))), () => {});
   const waves: WaveSystem = new WaveSystem(
     rats,
     () => {},
     () => {
-      run.collectTheme();
+      run.waveCleared(waves.wave);
       let next: ThemeDef | null = null;
       if (THEME_WAVES.includes(waves.wave + 1)) next = run.playTheme(theme ?? run.rollThemes()[Math.random() < 0.5 ? 0 : 1]);
       if (waves.wave % PERK_EVERY === 0) {

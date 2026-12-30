@@ -6,6 +6,8 @@ export interface HudData {
   wave: number;
   totalWaves: number;
   money: number;
+  job: string; // encargo de la Rata; vacío si no hay
+  jobDone: boolean;
   passive: string; // estado de la pasiva del personaje
 }
 
@@ -17,10 +19,11 @@ export class Hud {
   private healthText: HTMLElement;
   private waveText: HTMLElement;
   private moneyText: HTMLElement;
+  private jobText: HTMLElement;
   private passiveText: HTMLElement;
   private banner: HTMLElement;
   private noticeText: HTMLElement;
-  private last = { health: -1, maxHealth: -1, wave: -1, money: -1, passive: "" };
+  private last = { health: -1, maxHealth: -1, wave: -1, money: -1, passive: "", job: "" };
 
   constructor(private root: HTMLElement) {
     const get = (selector: string) => root.querySelector(selector) as HTMLElement;
@@ -30,6 +33,7 @@ export class Hud {
     this.healthText = get(".health-text");
     this.waveText = get(".wave");
     this.moneyText = get(".money");
+    this.jobText = get(".job");
     this.passiveText = get(".passive");
     this.banner = get(".banner");
     this.noticeText = get(".notice");
@@ -43,7 +47,7 @@ export class Hud {
   }
 
   /** Se llama cada frame; solo toca el DOM cuando algo cambió. */
-  update({ health, maxHealth, wave, totalWaves, money, passive }: HudData): void {
+  update({ health, maxHealth, wave, totalWaves, money, passive, job, jobDone }: HudData): void {
     const hp = Math.max(0, Math.ceil(health));
     if (hp !== this.last.health || maxHealth !== this.last.maxHealth) {
       const width = `${Math.min(1, hp / maxHealth) * 100}%`;
@@ -59,6 +63,11 @@ export class Hud {
       this.waveText.textContent = `Oleada ${wave}/${totalWaves}`;
       this.last.wave = wave;
     }
+    if (job !== this.last.job) {
+      this.jobText.textContent = job;
+      this.last.job = job;
+    }
+    this.jobText.classList.toggle("done", jobDone);
     if (passive !== this.last.passive) {
       this.passiveText.textContent = passive;
       this.last.passive = passive;

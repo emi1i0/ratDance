@@ -1,15 +1,21 @@
 import { CHARACTERS, DEFAULT_CHARACTER, type CharacterId } from "../data/characters";
+import { JOBS, type JobDef, type JobId } from "../data/jobs";
+import type { PerkId } from "../data/perks";
 import { priceOf } from "../data/shop";
 import { DEFAULT_WEAPON, WEAPONS, type WeaponId } from "../data/weapons";
 
 const STORAGE_KEY = "ratdance.save.v1";
+const JOB_IDS = Object.keys(JOBS) as JobId[];
 
-/** Lo que persiste entre partidas: queso, desbloqueos y lo elegido. Se guarda con cada cambio. */
+/** Lo que persiste entre partidas: queso, desbloqueos, encargos y lo elegido. Se guarda con cada cambio. */
 export class Progress {
   cheese = 0;
   weapon: WeaponId = DEFAULT_WEAPON;
   character: CharacterId = DEFAULT_CHARACTER;
   private weapons = new Set<WeaponId>([DEFAULT_WEAPON]);
+  private jobsDone = new Set<JobId>();
+  jobId: JobId | null = JOB_IDS[0]; // el encargo en curso; null si no quedan
+  justPaid: JobId | null = null; // el último cobrado, hasta que la Rata lo comente
   private characters = new Set<CharacterId>([DEFAULT_CHARACTER]);
 
   constructor() {
@@ -44,6 +50,35 @@ export class Progress {
     this.save();
   }
 
+  get job(): JobDef | null {
+    return this.jobId && JOBS[this.jobId];
+  }
+
+  get pendingJobs(): JobId[] {
+    return JOB_IDS.filter((id) => !this.jobsDone.has(id));
+  }
+
+  /** Acepta un encargo; reemplaza al que estaba en curso. */
+  takeJob(id: JobId): void {
+    this.jobId = id;
+    this.save();
+  }
+
+  /** Paga el encargo activo. Queda en curso el primero de los que faltan, por si no pasás a hablar. */
+  completeJob(): void {
+    if (!this.jobId) return;
+    this.cheese += JOBS[this.jobId].reward;
+    this.jobsDone.add(this.jobId);
+    this.justPaid = this.jobId;
+    this.jobId = this.pendingJobs[0] ?? null;
+    this.save();
+  }
+
+  /** Perks que todavía no se ganaron con un encargo. */
+  get lockedPerks(): PerkId[] {
+    return this.pendingJobs.flatMap((id) => JOBS[id].unlocks ?? []);
+  }
+
   private buy<T>(owned: Set<T>, id: T, price: number): boolean {
     if (this.cheese < price) return false;
     this.cheese -= price;
@@ -61,6 +96,8 @@ export class Progress {
     }
     const cheese = Number(saved.cheese);
     if (Number.isFinite(cheese) && cheese > 0) this.cheese = Math.floor(cheese);
+    for (const id of JOB_IDS) if (Array.isArray(saved.jobsDone) && saved.jobsDone.includes(id)) this.jobsDone.add(id);
+    this.jobId = this.pendingJobs.find((id) => id === saved.job) ?? this.pendingJobs[0] ?? null;
     for (const id of Object.keys(WEAPONS) as WeaponId[]) {
       if (Array.isArray(saved.weapons) && saved.weapons.includes(id)) this.weapons.add(id);
       if (saved.weapon === id && this.ownsWeapon(id)) this.weapon = id;
@@ -72,8 +109,8 @@ export class Progress {
   }
 
   private save(): void {
-    const { cheese, weapon, character } = this;
-    const data = { cheese, weapon, character, weapons: [...this.weapons], characters: [...this.characters] };
+    const { cheese, weapon, character, jobId } = this;
+    const data = { cheese, weapon, character, job: jobId, jobsDone: [...this.jobsDone], weapons: [...this.weapons], characters: [...this.characters] };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch {

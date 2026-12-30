@@ -11,6 +11,9 @@ export interface PerkChoice {
 export class PerkSystem {
   private levels = new Map<PerkId, number>();
 
+  /** `locked`: los que todavía no se desbloquearon; no se ofrecen. */
+  constructor(private locked: readonly PerkId[] = []) {}
+
   /** Los que se pueden ofrecer: sin los que ya están al máximo ni los que no le sirven al arma. */
   available(weapon: WeaponDef): PerkChoice[] {
     const projectiles = weapon.projectiles + (weapon.extraProjectiles ?? 0);
@@ -18,6 +21,7 @@ export class PerkSystem {
       .map((id) => ({ id, level: (this.levels.get(id) ?? 0) + 1 }))
       .filter(({ id, level }) => {
         const { levels, needsFan, singleShot, directHit, noSplash } = PERKS[id];
+        if (this.locked.includes(id)) return false;
         if (noSplash && weapon.splash) return false;
         if (directHit && (weapon.splash || weapon.returns)) return false;
         return level <= levels.length && (projectiles > 1 || !needsFan) && (weapon.projectiles === 1 || !singleShot);

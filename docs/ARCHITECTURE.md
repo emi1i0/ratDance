@@ -38,6 +38,9 @@ src/
     weapons.ts       # stats de armas
     rats.ts          # tipos de rata (color, tamaño, vida, velocidad, daño, recompensa)
     perks.ts         # definiciones de perks
+    themes.ts        # temas que se eligen antes de algunas oleadas
+    gear.ts          # accesorios de las ratas con facha
+    jobs.ts          # encargos de la Rata Rambo
     room.ts          # tamaño de la alacena y ratoneras (las usan el escenario y las ratas)
     waves.ts         # composición de cada oleada
     audio.ts         # archivos de audio y sus marcas (loop de la música, tramo útil de cada efecto)
@@ -94,7 +97,8 @@ de `src/data/` (valores placeholder).
 compras y frases. El cuartito (`scene/armory.ts`) es otra `Scene` de Babylon en el mismo motor; `Game.currentScene`
 dice cuál se dibuja. `Progress` guarda el queso, los desbloqueos y la selección; `Run` arma los stats con lo elegido.
 
-`perkChoice` se activa cada `PERK_EVERY` oleadas (`src/data/waves.ts`); en las demás la siguiente
+`choice` se activa cada `PERK_EVERY` oleadas (`src/data/waves.ts`) para los perks y antes de las de
+`THEME_WAVES` (`src/data/themes.ts`) para los temas; en las demás la siguiente
 arranca sola. Al activarse suelta el mouse y congela la simulación. Al elegir,
 arranca la oleada siguiente cuando se recaptura el mouse (si el navegador lo rechaza, queda en
 pausa). `PerkSystem` calcula los stats del arma a partir de los datos base y `Game` se los pasa a

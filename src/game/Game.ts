@@ -2,13 +2,14 @@ import type { Scene } from "@babylonjs/core/scene";
 import { RatGear } from "../scene/ratGear";
 import { Party } from "../scene/party";
 import { PlayerView } from "../systems/PlayerView";
-import { RatSystem } from "../systems/RatSystem";
+import { type Feat, RatSystem } from "../systems/RatSystem";
 import { TOTAL_WAVES, WaveSystem } from "../systems/WaveSystem";
 import { WeaponSystem } from "../systems/WeaponSystem";
 import { WeaponView } from "../systems/WeaponView";
 import { HitEffects } from "../systems/HitEffects";
 import { AudioSystem } from "../systems/AudioSystem";
 import { DAMAGE_SOUND, GAME_OVER_SOUND, MUSIC } from "../data/audio";
+import type { JobDef } from "../data/jobs";
 import { PERKS, type PerkId } from "../data/perks";
 import { THEME_WAVES, type ThemeDef, type ThemeId } from "../data/themes";
 import type { RatType } from "../data/rats";
@@ -49,6 +50,7 @@ export class Game {
   private state: State = "menu";
   private progress = new Progress();
   private run = this.newRun();
+  private jobDone = false; // el encargo activo, en esta partida
   private damageFlash = 0;
   private nextBlastSound = 0;
 
@@ -82,7 +84,7 @@ export class Game {
     this.rats = new RatSystem(
       scene,
       this.player,
-      (type) => this.onRatKilled(type),
+      (type, feat) => this.onRatKilled(type, feat),
       (cue) => {
         this.audio.ratCue(cue);
         if (cue === "scratch") this.hud.notice("Se corta la música...");
@@ -185,6 +187,8 @@ export class Game {
       this.audio.damage();
       if (this.run.health <= 0) this.endGame(false);
     }
+    this.checkJob();
+    const { job } = this.progress;
     this.hud.update({
       health: this.run.health,
       maxHealth: this.run.maxHealth,
@@ -192,16 +196,34 @@ export class Game {
       totalWaves: TOTAL_WAVES,
       money: this.run.money,
       passive: this.run.passive,
+      job: job ? (this.jobDone ? "¡Encargo cumplido!" : job.short(this.run)) : "",
+      jobDone: this.jobDone,
     });
   }
 
-  private newRun(): Run {
-    return new Run(this.progress.weapon, this.progress.character);
+  private checkJob(): void {
+    if (this.jobDone || !this.progress.job?.done(this.run)) return;
+    this.jobDone = true;
+    this.audio.buy(); // la caja registradora de la armería
   }
 
-  private onRatKilled(type: RatType): void {
+  /** Guarda lo ganado en la partida. Devuelve el encargo, si se cumplió. */
+  private collect(): JobDef | null {
+    this.progress.earn(this.run.money);
+    if (!this.jobDone) return null;
+    this.jobDone = false;
+    const { job } = this.progress;
+    this.progress.completeJob();
+    return job;
+  }
+
+  private newRun(): Run {
+    return new Run(this.progress.weapon, this.progress.character, this.progress.lockedPerks);
+  }
+
+  private onRatKilled(type: RatType, feat?: Feat): void {
     const before = this.run.health;
-    if (this.run.ratKilled(type)) this.rats.freeze(this.run.perks.total("freezeTime"));
+    if (this.run.ratKilled(type, feat)) this.rats.freeze(this.run.perks.total("freezeTime"));
     if (this.run.health > before) {
       this.hud.heal();
       this.audio.heal();
@@ -216,7 +238,8 @@ export class Game {
 
   private onWaveCleared(): void {
     const { health } = this.run;
-    this.run.collectTheme();
+    this.run.waveCleared(this.waves.wave);
+    this.checkJob(); // ahora: las tarjetas que siguen detienen la partida
     if (this.run.health > health) {
       this.hud.heal();
       this.audio.heal();
@@ -290,8 +313,10 @@ export class Game {
     this.hud.notice(""); // por si terminó en pleno aviso de la DJ
     document.exitPointerLock();
     if (!won) this.audio.gameOver(); // música ahogada + "trombón triste" con el sonido de game over
-    this.progress.earn(this.run.money);
-    this.showOverlay(won ? "victory" : "gameOver", endScreen(won, this.run, this.waves.wave, TOTAL_WAVES, this.progress.cheese));
+    this.run.won = won;
+    this.checkJob();
+    const job = this.collect();
+    this.showOverlay(won ? "victory" : "gameOver", endScreen(won, this.run, this.waves.wave, TOTAL_WAVES, this.progress.cheese, job));
     this.enableButtonsSoon();
   }
 
@@ -364,12 +389,16 @@ export class Game {
       this.showArmory();
     } else if (action === "prev" || action === "next") {
       this.armory.turn(action === "next" ? 1 : -1);
+    } else if (action === "talk") {
+      this.armory.talk();
+    } else if (action === "reply") {
+      this.armory.reply(button!.dataset.reply as "accept" | "tip" | "next");
     } else if (action === "pick") {
       if (this.armory.confirm()) this.player.lock(); // equipo completo: a la pista
     } else if (action === "back") {
       this.armoryBack();
     } else if (action === "menu") {
-      if (this.state === "paused") this.progress.earn(this.run.money); // abandonar también guarda el queso
+      if (this.state === "paused") this.collect(); // abandonar también guarda el queso
       this.clearRun(); // limpia la escena de fondo sin arrancar oleadas
       this.showMenu();
     }
@@ -387,6 +416,7 @@ export class Game {
     this.audio.unmask();
     this.hud.notice("");
     this.run = this.newRun();
+    this.jobDone = false;
     this.weapons.weapon = this.run.weapon;
     this.rats.clear();
     this.gear.update([]);
@@ -402,12 +432,12 @@ export class Game {
     this.waves.start(this.run.perks);
   }
 
-  private showOverlay(kind: "menu" | "tunnel" | "armory" | "pause" | "perks" | "gameOver" | "victory", html: string): void {
+  private showOverlay(kind: "menu" | "tunnel" | "armory" | "chat" | "pause" | "perks" | "gameOver" | "victory", html: string): void {
     this.ui.overlay.dataset.kind = kind; // el CSS cambia el estilo según el tipo
     this.ui.overlay.innerHTML = html;
     this.ui.overlay.classList.remove("hidden");
     document.body.dataset.screen = kind; // para lo que está fuera del overlay: el canvas y la mira
-    if (kind === "menu" || kind === "tunnel" || kind === "armory") this.weaponView.show(null);
+    if (kind === "menu" || kind === "tunnel" || kind === "armory" || kind === "chat") this.weaponView.show(null);
     this.ui.hud.classList.add("hidden"); // vuelve al capturar el mouse; las pantallas traen sus propios datos
     this.showOptions(false);
   }

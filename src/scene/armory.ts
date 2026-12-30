@@ -25,6 +25,7 @@ const BEAT = 0.5587; // segundos por golpe de la música (ver data/audio.ts)
 const CAMERA = new Vector3(0.15, 1.95, -3.7);
 const FOV = 0.9; // radianes, vertical
 const CAMERA_START = new Vector3(0.15, 0.9, -8); // la boca del túnel
+const CAMERA_CHAT = new Vector3(1.95, 1.85, -0.9); // Rambo en primer plano, a la izquierda
 const DOLLY_TIME = 0.7; // segundos en llegar desde el túnel
 const CAN_TOP = 1.34;
 const CAN_X = -0.4;
@@ -53,6 +54,8 @@ export class ArmoryScene {
   private outfits = new Map<CharacterId, Accessory>();
   private time = 0;
   private entered = 0;
+  private talking = false;
+  private closeness = 0; // 0 = todo el cuarto, 1 = charlando
   private sinceChange = Infinity;
   private hop = 0;
   private calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -113,7 +116,15 @@ export class ArmoryScene {
 
   /** Arranca la entrada: la cámara llega desde el túnel. */
   enter(): void {
+    this.closeness = 0;
     this.entered = this.calm ? DOLLY_TIME : 0;
+  }
+
+  /** Acerca la cámara a Rambo para charlar, o la devuelve a su lugar. */
+  talk(close: boolean): void {
+    this.talking = close;
+    this.hop = 1;
+    if (this.calm) this.closeness = close ? 1 : 0;
   }
 
   /** Pone algo sobre la lata; lo que no es tuyo se ve en silueta. */
@@ -135,6 +146,8 @@ export class ArmoryScene {
     this.entered = Math.min(DOLLY_TIME, this.entered + dt);
     const arrival = 1 - (1 - this.entered / DOLLY_TIME) ** 3; // llega rápido y frena
     Vector3.LerpToRef(CAMERA_START, CAMERA, arrival, this.camera.position);
+    this.closeness += ((this.talking ? 1 : 0) - this.closeness) * (1 - Math.exp(-7 * dt));
+    Vector3.LerpToRef(this.camera.position, CAMERA_CHAT, this.closeness, this.camera.position);
 
     // En pantallas angostas abre el ángulo, para que Rambo no quede tapado por la ficha.
     const aspect = this.scene.getEngine().getAspectRatio(this.camera);

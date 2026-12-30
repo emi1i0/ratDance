@@ -1,8 +1,6 @@
 # ratDance — Que cada noche sea distinta
 
-Un hito por vez, en este orden. Los cuatro primeros están hechos y medidos. **Los números del hito 5 son para arrancar: no
-están probados.** Después de cada hito: `npm run build`, `npm run sim` (y `-- personajes` en el 2), jugar una
-partida y anotar en `AVANCES.md`.
+Los cinco hitos están hechos. Las mediciones de cada uno están en `AVANCES.md`. Falta decidir los precios.
 
 **El queso como premio.** Hoy todo es gratis (`FREE_SHOP`), y con precios se compra todo en unas tres partidas
 (1.650 contra unos 570 por noche). Pagar solo con queso no motiva a nadie: por eso los temas premian dentro de la
@@ -83,25 +81,20 @@ oleada 7 (la 6 presenta a la Conga) y 25% desde la 11.
 - El Gorro pasa de la vida inicial porque la mayoría muere de un tiro: curarla a tope no cambiaría nada. Las pasadas
   de comida se ven tostadas.
 
-## 5. Encargos de la Rata Rambo
+## 5. Encargos de la Rata Rambo — hecho
 
-Un encargo activo por vez. Se lee en la armería, en el diálogo de la Rata, y se cobra al terminar la partida.
-Se cumple aunque pierdas, salvo que diga "ganá".
+Un encargo en curso por vez. Se eligen charlando con la Rata en la armería (botón "Encargos"). Se cobra al terminar la
+partida, aunque pierdas, salvo que diga "ganá".
 
-| Encargo | Premio |
-|---|---|
-| Matá 3 VIP en una noche | 100 |
-| Pasá la oleada 5 sin que te muerdan | 150 |
-| Matá una Conga de atrás para adelante | 150 |
-| Matá 100 ratas en una noche | 150 |
-| Matá a las dos Gemelas con menos de 5 s de diferencia | 200 |
-| Ganá con la Ballesta | 300 |
-| Ganá con el Patovica | 300 |
-| Ganá sin Cheddar, Especias, Lista de Invitados ni Barra Libre | 400 |
+| Encargo | Queso | Desbloquea |
+|---|---|---|
+| 3 VIP en una noche | 100 | |
+| Pasar la oleada 5 sin mordidas | 150 | |
+| 100 ratas en una noche | 150 | |
+| Una Conga entera, de atrás para adelante | 150 | |
+| Las dos Gemelas con menos de 5 s de diferencia | 200 | |
+| Ganar con la Ballesta | 300 | Espejito |
+| Ganar con el Patovica | 300 | Barra Libre |
+| Ganar sin Cheddar, Especias, Lista de Invitados ni Barra Libre | 400 | Lista de Invitados |
 
-- Los contadores van en `Run`; el encargo activo y los cumplidos, en `Progress` (campo nuevo, la clave no cambia:
-  lo que falta al cargar se ignora).
-- Los tres "Ganá" desbloquean un perk además de pagar, desde el arranque: así el encargo vale aunque ya hayas
-  comprado todo. Qué perks quedan cerrados al principio lo decide el usuario.
-- La Conga de atrás para adelante casi no se puede con Levadura o la Tostadora: el texto tiene que avisarlo.
-- Al cerrar este hito: `FREE_SHOP = false` y revisar precios (ver arriba).
+- Falta: `FREE_SHOP = false` y revisar precios (propuesta en `AVANCES.md`).

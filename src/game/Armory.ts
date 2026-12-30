@@ -1,6 +1,7 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { CHARACTERS, type CharacterId } from "../data/characters";
+import { JOBS, type JobId } from "../data/jobs";
 import { ROOM_HALF } from "../data/room";
 import { priceOf } from "../data/shop";
 import { WEAPONS, type WeaponId } from "../data/weapons";
@@ -8,16 +9,18 @@ import type { Progress } from "../save/progress";
 import { type ArmoryItem, ArmoryScene } from "../scene/armory";
 import type { AudioSystem } from "../systems/AudioSystem";
 import type { PlayerView } from "../systems/PlayerView";
-import { armoryScreen, armoryTicket } from "../ui/screens";
+import { armoryScreen, armoryTicket, chatScreen } from "../ui/screens";
 
 const TUNNEL_TIME = 0.85; // segundos hasta la ratonera
 const HOLE = new Vector3(0, 2.6, ROOM_HALF - 0.6); // la ratonera grande de la pared del frente
 const TALK_SPEED = 38; // letras por segundo
 
 const LINES = {
-  hello: "Llegaste. Afuera están bailando, así que elegí rápido.",
+  hello: "Llegaste. Afuera están bailando, así que elegí rápido. Y si buscás trabajo, charlemos.",
   character: "Buen fierro. ¿Y quién lo va a llevar?",
   sold: "Trato hecho. Sin devolución.",
+  noJobs: "No me queda nada para pedirte. Hoy bailá tranquilo, te lo ganaste.",
+  accepted: ["Así me gusta. Volvé entero.", "Trato. Yo no te dije nada.", "Sabía que podía contar con vos."],
   broke: "Con ese queso no me alcanza ni para la cáscara.",
 };
 
@@ -28,6 +31,8 @@ export class Armory {
   private view: ArmoryScene;
   private step: ArmoryItem["kind"] = "weapon";
   private index = 0;
+  private chatting = false;
+  private offer: JobId | null = null; // el encargo del que se está hablando
   private tunnel: { time: number; from: Vector3; yaw: number; pitch: number } | null = null;
   private line = "";
   private said = 0; // letras de la frase que ya se ven
@@ -38,7 +43,7 @@ export class Armory {
     private progress: Progress,
     private audio: AudioSystem,
     private overlay: HTMLElement,
-    private showOverlay: (kind: "tunnel" | "armory", html: string) => void,
+    private showOverlay: (kind: "tunnel" | "armory" | "chat", html: string) => void,
   ) {
     this.view = new ArmoryScene(engine);
   }
@@ -85,6 +90,7 @@ export class Armory {
 
   /** Pasa al objeto siguiente (1) o al anterior (-1). */
   turn(step: 1 | -1): void {
+    if (this.chatting) return this.reply("next");
     this.index = (this.index + step + this.items.length) % this.items.length;
     this.audio.menuMove();
     this.refresh();
@@ -109,8 +115,50 @@ export class Armory {
     return false;
   }
 
+  /** Se acerca a la Rata a hablar de encargos: arranca por el que está en curso. */
+  talk(): void {
+    this.chatting = true;
+    this.view.talk(true);
+    this.audio.menuOpen();
+    this.offerJob(this.progress.jobId);
+  }
+
+  /** Lo que se le contesta en la charla. */
+  reply(answer: "accept" | "tip" | "next"): void {
+    const { progress, offer } = this;
+    if (!offer) return;
+    if (answer === "tip") return this.say(JOBS[offer].tip);
+    if (answer === "accept") {
+      progress.takeJob(offer);
+      this.audio.buy();
+      this.showChat("back");
+      return this.say(LINES.accepted[Math.floor(Math.random() * LINES.accepted.length)]);
+    }
+    const pending = progress.pendingJobs;
+    this.audio.menuMove();
+    this.offerJob(pending[(pending.indexOf(offer) + 1) % pending.length], "next");
+  }
+
+  private offerJob(id: JobId | null, focus?: string): void {
+    this.offer = id;
+    this.showChat(focus);
+    this.say(id ? JOBS[id].pitch : LINES.noJobs);
+  }
+
+  /** Redibuja la charla con el foco en la respuesta `focus`, o en la primera. */
+  private showChat(focus?: string): void {
+    const { progress, offer, overlay } = this;
+    this.showOverlay("chat", chatScreen(offer, offer === progress.jobId, progress.pendingJobs.length));
+    const button = overlay.querySelector<HTMLElement>(`[data-reply="${focus}"], [data-action="${focus}"]`) ?? overlay.querySelector("button");
+    button?.focus();
+  }
+
   /** Vuelve al paso anterior. Devuelve true si era el primero (hay que salir al menú). */
   back(): boolean {
+    if (this.chatting) {
+      this.open(this.step, this.step === "weapon" ? this.weaponPitch : LINES.character);
+      return false;
+    }
     if (this.step === "weapon") return true;
     this.open("weapon", this.weaponPitch);
     return false;
@@ -163,11 +211,15 @@ export class Armory {
     }
     this.inside = true;
     this.view.enter();
-    this.open("weapon", LINES.hello);
+    const { justPaid } = this.progress;
+    this.progress.justPaid = null;
+    this.open("weapon", justPaid ? JOBS[justPaid].thanks : LINES.hello);
   }
 
   /** Abre un paso con lo que ya estaba elegido sobre la lata. */
   private open(step: ArmoryItem["kind"], line: string): void {
+    this.chatting = false;
+    this.view.talk(false);
     this.step = step;
     this.index = this.items.indexOf(step === "weapon" ? this.progress.weapon : this.progress.character);
     this.audio.menuOpen();

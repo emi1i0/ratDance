@@ -1,5 +1,16 @@
 # Avances
 
+## 2026-12-29 — Encargos de la Rata Rambo
+
+- Ocho encargos (`src/data/jobs.ts`), uno en curso por vez.
+- Se arreglan charlando: el botón "Encargos" de la armería acerca la cámara a la Rata, que cuenta por qué lo pide, da
+  consejos u ofrece otro. Mirar no cambia el que está en curso; aceptar, sí. Después de cobrar, te lo comenta.
+- El progreso se ve en el HUD, debajo del queso. Se cobra al terminar o abandonar la partida.
+- Espejito, Barra Libre y Lista de Invitados no salen en las cartas hasta cumplir el suyo. El simulador los tiene todos.
+- El perk que trae el Cocinero no cuenta para "sin perks de daño", salvo que lo subas de nivel.
+- **Precios, sin decidir:** una noche del bot deja 730 a 800 de queso (antes 570) y todo cuesta 1.650; los encargos
+  suman 1.750. Propuesta: Escopeta 300, Ballesta 500, Vinilo 700, Tostadora 900, Patovica y DJ 400 (3.200 en total).
+
 ## 2026-12-29 — Ratas con facha
 
 - Algunas Comunes, Corredoras y Gorditas llevan un accesorio que les da una maña y duplica su queso. Reglas en

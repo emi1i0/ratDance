@@ -1,6 +1,7 @@
 import { CHARACTERS, type CharacterId, type Shove } from "../data/characters";
 import type { PerkId } from "../data/perks";
 import type { RatType } from "../data/rats";
+import type { Feat } from "../systems/RatSystem";
 import { THEMES, type ThemeDef, type ThemeId } from "../data/themes";
 import { WEAPONS, type WeaponDef, type WeaponId } from "../data/weapons";
 import { shuffle } from "../shuffle";
@@ -16,20 +17,29 @@ export class Run {
   health: number;
   survived = 0; // segundos
   kills = 0;
-  private vips = 0; // doradas muertas
+  vips = 0; // doradas muertas
+  won = false;
+  gift: PerkId | null = null; // el que trajo el Cocinero
+  readonly feats = new Set<Feat>(); // hazañas de la partida, para los encargos
+  readonly cleanWaves = new Set<number>(); // oleadas pasadas sin mordidas
+  private bitten = false; // en esta oleada
   private streak = 0; // muertes desde la última mordida
   private shoveAt = 0; // en qué segundo de la partida vuelve a estar listo el empujón
   money = 0; // queso ganado en esta partida
   private theme: ThemeDef | null = null;
   private moneyBefore = 0; // queso al empezar el tema
   private played = new Set<ThemeId>();
-  readonly perks = new PerkSystem();
+  readonly perks: PerkSystem;
 
-  constructor(private weaponId: WeaponId, readonly characterId: CharacterId) {
+  constructor(readonly weaponId: WeaponId, readonly characterId: CharacterId, lockedPerks: readonly PerkId[] = []) {
+    this.perks = new PerkSystem(lockedPerks);
     if (CHARACTERS[characterId].startingPerk) {
       // Barra Libre no: que el regalo no te saque vida.
       const gift = this.perks.roll(Infinity, this.weapon).find(({ id }) => id !== "openBar");
-      if (gift) this.perks.take(gift.id);
+      if (gift) {
+        this.gift = gift.id;
+        this.perks.take(gift.id);
+      }
     }
     this.health = this.maxHealth;
   }
@@ -63,6 +73,7 @@ export class Run {
   hurt(damage: number): Shove | null {
     this.health -= damage;
     this.streak = 0;
+    this.bitten = true;
     const { shove } = CHARACTERS[this.characterId];
     return shove && this.survived >= this.shoveAt ? shove : null;
   }
@@ -73,7 +84,8 @@ export class Run {
   }
 
   /** Devuelve true si con esta muerte toca congelar a las demás (Paren la Música). */
-  ratKilled(type: RatType): boolean {
+  ratKilled(type: RatType, feat?: Feat): boolean {
+    if (feat) this.feats.add(feat);
     this.kills++;
     this.streak++;
     this.money += type.reward;
@@ -103,8 +115,14 @@ export class Run {
     return this.theme;
   }
 
-  /** Oleada limpia: paga el tema, si había. La vida no pasa del máximo ni baja la reserva de Bajón. */
-  collectTheme(): void {
+  waveCleared(wave: number): void {
+    if (!this.bitten) this.cleanWaves.add(wave);
+    this.bitten = false;
+    this.collectTheme();
+  }
+
+  /** Paga el tema, si había. La vida no pasa del máximo ni baja la reserva de Bajón. */
+  private collectTheme(): void {
     if (!this.theme) return;
     this.money += Math.round((this.money - this.moneyBefore) * (this.theme.cheese - 1));
     this.health = Math.max(this.health, Math.min(this.maxHealth, this.health + this.theme.heal));

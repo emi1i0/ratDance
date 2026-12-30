@@ -91,6 +91,10 @@ Nivel por defecto (ajustable): **15 oleadas, jefa en la 5, la 10 y la 15**. Unos
 - Antes de las oleadas 9, 12 y 14 se elige qué suena entre dos temas. Cambian esa oleada (ratas, tamaño, velocidad o
   luces) y pagan más queso; los bravos, además, curan al limpiarla. Números en `PLAN_NOCHES.md`.
 
+### Encargos
+- Charlando con la Rata Rambo en la armería se acepta un encargo, uno por vez. Paga al terminar la partida, aunque
+  pierdas. Tres desbloquean un perk: Espejito, Barra Libre y Lista de Invitados. Lista en `PLAN_NOCHES.md`.
+
 ### Meta-progresión
 - La moneda del juego es el **queso** (ícono: cuña de queso). Cada rata muerta da queso.
 - Entre partidas persisten el **queso**, lo desbloqueado y lo elegido.

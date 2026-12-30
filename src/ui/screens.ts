@@ -1,4 +1,5 @@
 import { CHARACTERS } from "../data/characters";
+import { JOBS, type JobDef, type JobId } from "../data/jobs";
 import { PERKS, type PerkId } from "../data/perks";
 import { THEMES, type ThemeId } from "../data/themes";
 import { WEAPONS } from "../data/weapons";
@@ -35,8 +36,8 @@ export const pauseScreen = (run: Run, wave: number, totalWaves: number): string 
     Queso: run.money,
   });
 
-/** El mismo afiche al terminar. Los botones arrancan deshabilitados: `Game` los habilita después de una pausa corta. */
-export const endScreen = (won: boolean, run: Run, wave: number, totalWaves: number, cheese: number): string => {
+/** El mismo afiche al terminar; `job` es el encargo que se acaba de cumplir. Los botones arrancan deshabilitados: `Game` los habilita después de una pausa corta. */
+export const endScreen = (won: boolean, run: Run, wave: number, totalWaves: number, cheese: number, job: JobDef | null): string => {
   const [first, second] = won ? ["Sobre", "viviste"] : ["Te", "bailaron"];
   const seconds = Math.floor(run.survived);
   return (
@@ -53,17 +54,18 @@ export const endScreen = (won: boolean, run: Run, wave: number, totalWaves: numb
       Ratas: run.kills,
       Queso: `+${run.money}`,
       "Queso total": cheese,
-    })
+    }, job && `Encargo cumplido: +${job.reward}${job.unlocks ? `<br>Perk nuevo: ${PERKS[job.unlocks].name}` : ""}`)
   );
 };
 
 const POSTER_BACK = `<div class="shapes"><i></i><i></i><i></i></div><div class="big-rat"></div>`;
 
 /** Papel rasgado con los números, el equipo y los perks de la partida. */
-const runTicket = (run: Run, title: string, rows: Record<string, string | number>): string =>
+const runTicket = (run: Run, title: string, rows: Record<string, string | number>, prize: string | null = null): string =>
   `<aside class="ticket">` +
   `<h2>${title}</h2>` +
   `<dl>${Object.entries(rows).map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join("")}</dl>` +
+  (prize ? `<p class="prize">${prize}</p>` : "") +
   `<p>${CHARACTERS[run.characterId].name}<br>${run.weapon.name}</p>` +
   `<ul>` +
   (run.perks.active.map(({ id, level }) => `<li><span>${PERKS[id].name}</span>${levelBoxes(id, level)}</li>`).join("") ||
@@ -134,11 +136,40 @@ export const armoryScreen = (step: ArmoryItem["kind"]): string =>
   `<button data-action="pick">` +
   `<span data-for="take">${cutout("Llevar")}</span><span data-for="go">${cutout("A bailar")}</span><span data-for="buy">${cutout("Comprar")}</span>` +
   `</button>` +
+  posterButton("talk", "Encargos") +
   posterButton("back", "Volver") +
   `</div>` +
   `<div class="picker"><button data-action="prev" aria-label="Anterior"></button><span></span><button data-action="next" aria-label="Siguiente"></button></div>` +
   `<p class="speech"><span></span><span class="unsaid"></span></p>` +
   `<aside class="ticket"></aside>`;
+
+/** La charla de encargos: Rambo en primer plano y, al costado, lo que dice, el trato y tus respuestas. */
+export const chatScreen = (id: JobId | null, active: boolean, pending: number): string => {
+  const total = Object.keys(JOBS).length;
+  const job = id && JOBS[id];
+  const reply = (answer: string, text: string) => `<button data-action="reply" data-reply="${answer}">${text}</button>`;
+  const perk = job && job.unlocks && PERKS[job.unlocks];
+  return (
+    `<div class="chat">` +
+    `<p class="speech"><span></span><span class="unsaid"></span></p>` +
+    (job
+      ? `<div class="deal">` +
+        `<h2>${job.name}${active ? `<small>En curso</small>` : ""}</h2>` +
+        `<p>${job.ask}</p>` +
+        `<p class="pay">Paga ${job.reward} de queso${perk ? ` y el perk <b>${perk.name}</b>` : ""}</p>` +
+        (perk ? `<p class="pay">${perk.levels[0].text}</p>` : "") +
+        `</div>`
+      : "") +
+    `<div class="replies">` +
+    (job && !active ? reply("accept", "Dale, lo hago") : "") +
+    (job ? reply("tip", "¿Algún consejo?") : "") +
+    (pending > 1 ? reply("next", "¿Qué más tenés?") : "") +
+    `<button data-action="back">Después hablamos</button>` +
+    `</div>` +
+    `<p class="count">Encargos cumplidos: ${total - pending}/${total}</p>` +
+    `</div>`
+  );
+};
 
 const most = (values: number[]): number => Math.max(...values);
 const MAX = {
