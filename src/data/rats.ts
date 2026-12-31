@@ -29,6 +29,10 @@ export interface RatType {
   // La cubre una fila de `count` ratas que serpentea adelante: mientras quede alguna no recibe daño. Sin fila se
   // frena `alone` segundos y después llama a otra.
   court?: { type: RatTypeId; count: number; alone: number };
+  // Salen `count` atadas por la cola, girando a `radius` del nudo. Solo recibe daño la coronada (`wears`); al caer,
+  // pasa la corona, se frenan `stumble` segundos y giran más rápido. La última queda suelta y enfurecida.
+  // `turn` y `faster` son radianes por segundo: al principio y lo que suma cada caída.
+  ring?: { count: number; radius: number; turn: number; faster: number; stumble: number };
   wears?: AccessoryId; // accesorio de adorno, sin maña
   gear?: GearId; // lo que lleva puesto; se lo pone WaveSystem
   twins?: boolean; // salen dos juntas, de paredes opuestas; si muere una, la otra se enfurece
@@ -45,7 +49,7 @@ export type BossType = RatType & { boss: BossCard };
 
 export const isBoss = (type: RatType): type is BossType => !!type.boss;
 
-export type RatTypeId = "common" | "runner" | "chonk" | "thrower" | "twins" | "shy" | "vip" | "conga" | "bat" | "congaQueen" | "djBoss";
+export type RatTypeId = "common" | "runner" | "chonk" | "thrower" | "twins" | "shy" | "vip" | "conga" | "bat" | "congaQueen" | "djBoss" | "ratKing";
 
 export const RAT_TYPES: Record<RatTypeId, RatType> = {
   common: { name: "Común", tint: [1, 1, 1], size: 2, health: 8, speed: 3, damagePerSecond: 10, reward: 1 },
@@ -106,6 +110,18 @@ export const RAT_TYPES: Record<RatTypeId, RatType> = {
     reward: 80,
     boss: { title: "La DJ", hint: "Si corta la música, no dispares", color: "#ff2bd6" },
     silences: { every: 5, duration: 2 },
+  },
+  ratKing: {
+    name: "Rey Rata",
+    tint: [1.15, 1.15, 1.3],
+    size: 3.8,
+    health: 70, // cada una
+    speed: 1.1,
+    damagePerSecond: 35, // toda la ronda junta, o la última
+    reward: 15,
+    boss: { title: "El Rey Rata", hint: "Pegale a la que lleva la corona", color: "#d3203c" },
+    ring: { count: 6, radius: 2.8, turn: 0.8, faster: 0.35, stumble: 1.2 },
+    wears: "crown",
   },
   twins: {
     name: "Gemela",

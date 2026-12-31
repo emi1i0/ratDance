@@ -1,5 +1,16 @@
 # Avances
 
+## 2026-12-30 — Rey Rata y sorteo de la oleada 10
+
+- Seis ratas albinas atadas por la cola giran alrededor del nudo. Solo recibe daño la coronada, que se ve dorada; las
+  otras tapan los tiros. Al caer, el nudo tropieza 1,2 s, la corona pasa a la de al lado y gira más rápido. La última
+  queda suelta y enfurecida. Son datos: `ring` en `src/data/rats.ts`; las colas, en `src/scene/ratTails.ts`.
+- La DJ pasa a la 10, sorteada con las Gemelas. El encargo de las Gemelas ahora depende de que toquen.
+- Partidas ganadas por el bot "medio" con el Rey (100 por arma): Lanzaqueso 56%, Escopeta 55%, Ballesta 63%, Vinilo 65%,
+  Tostadora 82%. Con la DJ de cierre daba 55, 57, 63, 65 y 83%: la noche no se hizo más difícil.
+- En la 10, promedio de las cinco armas (50 por fila): 60% con Gemelas y 69% con la DJ. El bot nunca dispara en el
+  silencio; con una persona la diferencia debería ser menor.
+
 ## 2026-12-30 — Reina de la Conga y sorteo de la oleada 5
 
 - La cubre una fila de 6 que serpentea adelante. Con alguna viva no recibe daño (suena a vidrio). Sin fila se queda quieta

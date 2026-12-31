@@ -33,7 +33,7 @@ export interface InstrumentCue extends SampleCue {
 
 const NOISE_LENGTH = 0.5; // segundos
 
-export type RatCue = "windup" | "enrage" | "peek" | "vip" | "screech" | "scratch" | "silence" | "music" | "freeze" | "shove" | "clink" | "alone" | "covered";
+export type RatCue = "windup" | "enrage" | "peek" | "vip" | "screech" | "scratch" | "silence" | "music" | "freeze" | "shove" | "clink" | "alone" | "covered" | "stumble";
 
 export class AudioSystem {
   private ctx: AudioContext | null = null;
@@ -358,6 +358,10 @@ export class AudioSystem {
       return this.fadeMusic(0);
     }
     if (cue === "alone") return this.sweep("sawtooth", 900, 180, 0.6, 0.25); // "¿y mi conga?"
+    if (cue === "stumble") {
+      this.noise("lowpass", 700, 120, 0.3, 0.6); // tropiezan
+      return this.sweep("square", 260, 620, 0.5, 0.15); // y agarran más vuelo
+    }
     if (cue === "covered") {
       for (const [i, note] of [392, 523, 659].entries()) setTimeout(() => this.sweep("square", note, note, 0.12, 0.18), i * 110); // corneta
       return;

@@ -105,6 +105,7 @@ export class Lab {
   }
 
   private render(): void {
+    this.game["tails"].update(this.game["rats"].rats);
     this.game["gear"].update(this.game["rats"].rats); // los accesorios de las recién soltadas
     sessionStorage.setItem(SETUP_KEY, JSON.stringify(this.setup));
     const { setup } = this;
@@ -203,7 +204,7 @@ export class Lab {
   private kill(finish: boolean): void {
     if (finish) this.game["waves"].skipRest();
     const rats = this.game["rats"];
-    // De a vueltas: la Reina recién recibe daño cuando ya no queda su fila.
+    // De a vueltas: la Reina recién recibe daño cuando ya no queda su fila, y el Rey cae de a una.
     while (rats.rats.length) for (const rat of [...rats.rats]) rats.damage(rat, Infinity);
   }
 

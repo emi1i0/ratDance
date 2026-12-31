@@ -29,10 +29,10 @@ export const WAVES: WaveDef[] = [
   { rats: { common: 6, runner: 4, chonk: 2, shy: 3 }, spawnInterval: 1, notice: "Ratas con facha: traen mañas y pagan doble" },
   { rats: { common: 6, bat: 4, chonk: 2, vip: 1 }, spawnInterval: 1, notice: "Murciélagas: mirá el techo" },
   { rats: { common: 7, runner: 4, bat: 3, conga: 1 }, spawnInterval: 0.9 },
-  { rats: { common: 5, runner: 2, chonk: 1 }, bosses: ["twins"], spawnInterval: 1.1 },
+  { rats: { common: 5, runner: 2, chonk: 1 }, bosses: ["twins", "djBoss"], spawnInterval: 1.1 },
   { rats: { common: 7, shy: 4, chonk: 3, vip: 1 }, spawnInterval: 0.8, notice: "Ahora las ratas aguantan más" },
   { rats: { common: 8, runner: 4, conga: 2 }, spawnInterval: 0.9 },
   { rats: { common: 8, bat: 5, chonk: 4, shy: 3 }, spawnInterval: 0.75 },
   { rats: { common: 9, runner: 6, chonk: 4, conga: 1, bat: 3, vip: 1 }, spawnInterval: 0.7 },
-  { rats: { common: 10, runner: 4, conga: 1, bat: 3 }, bosses: ["djBoss"], spawnInterval: 0.9 },
+  { rats: { common: 10, runner: 4, conga: 1, bat: 3 }, bosses: ["ratKing"], spawnInterval: 0.9 },
 ];

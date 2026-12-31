@@ -65,8 +65,8 @@ El plan completo de contenido, con su análisis, está en `PLAN_CONTENIDO.md` (p
 - [x] **Presentación de las jefas** — afiche de pelea entre tu personaje y la jefa, antes de las oleadas 5, 10 y 15.
 - [x] **Sala de pruebas** — `/#pruebas`: arma cualquier situación sin jugar hasta ella.
 - [x] **Reina de la Conga** (oleada 5) — con su fila adelante no recibe daño; sin fila, se frena y es el momento de pegarle.
-- [ ] **Sorteo de jefas** — hecho el de la 5 (Lanzadora o Reina; `bosses` en `waves.ts`). Falta el de la 10: con el Rey Rata
-  en la 15, la DJ pasa a sortearse con las Gemelas (ver `PLAN_CONTENIDO.md`).
+- [x] **Rey Rata** (oleada 15) — seis atadas por la cola; solo recibe daño la coronada y con cada caída giran más rápido.
+- [x] **Sorteo de jefas** — en la 5, Lanzadora o Reina; en la 10, Gemelas o DJ (`bosses` en `waves.ts`). El Rey cierra siempre.
 - [ ] **Balance** — ajustar vida, cantidad de ratas, armas, personajes y precios según esas partidas.
 - [x] **Detalles** — efecto al curarse y chillido de las corredoras al asomarse.
 

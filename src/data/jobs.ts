@@ -68,7 +68,7 @@ export const JOBS: Record<JobId, JobDef> = {
     name: "Hermanitas",
     pitch: "Nacieron juntas, bailan juntas... Que se vayan juntas. Soy un sentimental.",
     ask: "Matá a las dos Gemelas con menos de 5 segundos de diferencia",
-    tip: "Salen en la oleada 10, de paredes opuestas. Repartí los tiros, dejá a las dos al borde y ahí rematá.",
+    tip: "Algunas noches salen en la oleada 10, de paredes opuestas. Repartí los tiros, dejá a las dos al borde y ahí rematá.",
     thanks: "Las dos a la vez. Casi se me pianta un lagrimón.",
     short: () => "Gemelas en menos de 5 s",
     done: (run) => run.feats.has("twins"),

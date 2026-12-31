@@ -17,6 +17,8 @@ export class BossIntro {
     this.cast = [boss];
     if (boss.twins) this.cast.push(boss);
     if (boss.throws) for (let i = 0; i < boss.throws.count; i++) this.cast.push(RAT_TYPES[boss.throws.type]);
+    const uncrowned = { ...boss, wears: undefined };
+    if (boss.ring) this.cast.push(uncrowned, uncrowned);
     if (boss.court) this.cast.push(RAT_TYPES[boss.court.type], RAT_TYPES[boss.court.type]);
     overlay.style.setProperty("--boss", boss.boss.color);
     overlay.innerHTML = bossScreen(boss, this.cast.length, CHARACTERS[character].name);

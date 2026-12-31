@@ -12,7 +12,7 @@ import { THEME_WAVES, type ThemeDef, type ThemeId } from "../../src/data/themes"
 import type { WeaponId } from "../../src/data/weapons";
 import { Run } from "../../src/game/Run";
 import { PlayerView } from "../../src/systems/PlayerView";
-import { isCovered, type Rat, RatSystem } from "../../src/systems/RatSystem";
+import { isImmune, type Rat, RatSystem } from "../../src/systems/RatSystem";
 import { WaveSystem } from "../../src/systems/WaveSystem";
 import { WeaponSystem } from "../../src/systems/WeaponSystem";
 
@@ -182,7 +182,7 @@ class Bot {
     let best: Rat | null = null;
     let bestTime = Infinity;
     for (const rat of rats) {
-      if (isCovered(rat)) continue; // primero, su fila
+      if (isImmune(rat)) continue; // primero, la fila de la Reina o la coronada del Rey
       const { x, z } = rat.sprite.position;
       const distance = Math.hypot(x, z);
       const seen = this.player.sees(rat.sprite.position) && rat.sprite.color.a > 0.3; // en el apagón, las lejanas no

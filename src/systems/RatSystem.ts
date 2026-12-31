@@ -8,6 +8,7 @@ import { GEAR } from "../data/gear";
 import { RAT_TYPES, type RatType } from "../data/rats";
 import { HOLES, ROOM_HALF, ROOM_HEIGHT, SHELF_DEPTH, SHELF_HEIGHTS, SHELF_THICKNESS } from "../data/room";
 import type { RatCue } from "./AudioSystem";
+import type { AccessoryId } from "../scene/accessories";
 import type { PlayerView } from "./PlayerView";
 import { CELL_SIZE, FRAME_COUNT, FRAME_MS, ratSheetUrl } from "../scene/ratSheet";
 
@@ -36,6 +37,7 @@ const ENRAGED_TINT: RatType["tint"] = [1.3, 0.25, 0.2];
 // Conga: la fila serpentea, así las de atrás asoman por los costados.
 const CONGA_GAP = 1.7; // distancia entre una y la siguiente
 const CONGA_SWAY = 1.3; // cuánto se corre a cada lado
+const KING_TINT: RatType["tint"] = [1.7, 1.25, 0.35]; // la coronada, dorada: a esa hay que pegarle
 const LEADER_TINT: RatType["tint"] = [1.5, 1.4, 1.1];
 // Fila que cubre a la Reina: va y viene en un ocho acostado delante de ella.
 const COURT_SPEED = 1.1; // radianes por segundo sobre el ocho
@@ -83,8 +85,20 @@ export interface Rat {
   still: boolean; // con el baile frenado
   ceiling: boolean; // todavía va por el techo
   court?: { line: Rat[]; time: number }; // la Reina: la fila que la cubre y hace cuánto
+  ring?: Ring; // atada a otras por la cola; todas comparten el mismo
+  wears?: AccessoryId; // adorno; la corona del Rey pasa de una a otra
+  slot: number; // radianes: su lugar en la ronda
   escort: boolean; // está en esa fila: la mueve la Reina
   conga?: { line: Rat[]; order: { broken: boolean }; remaining: number; length: number; back: Vector3 }; // `back`: del destino a la ratonera
+}
+
+interface Ring {
+  line: Rat[]; // las vivas, en el orden de la ronda
+  center: Vector3; // el nudo
+  start: number; // a cuánto del jugador arrancó
+  angle: number;
+  turn: number; // radianes por segundo
+  stumble: number; // segundos que le faltan para volver a andar
 }
 
 interface Leap {
@@ -159,6 +173,10 @@ export class RatSystem {
         continue;
       }
       if (rat.escort) continue;
+      if (rat.ring) {
+        if (rat.ring.line[0] === rat) damage += this.updateRing(rat.ring, rat.type, dt); // una sola mueve la ronda
+        continue;
+      }
       if (rat.court && this.updateCourt(rat, rat.court, dt)) continue; // sola: ni camina ni muerde
       if (rat.type.shy) setStill(rat, this.player.sees(rat.sprite.position));
       if (rat.still) continue;
@@ -252,6 +270,7 @@ export class RatSystem {
       }
       return;
     }
+    if (type.ring) return this.spawnRing(type, type.ring);
     if (type.conga) return this.spawnConga(type, type.conga);
     if (type.flees) {
       const { wall, point } = this.pickHole(type);
@@ -304,6 +323,60 @@ export class RatSystem {
     }
   }
 
+  /** El Rey Rata: salen amontonadas de la ratonera y la ronda se abre al alejarse de la pared. */
+  private spawnRing(type: RatType, { count, turn }: NonNullable<RatType["ring"]>): void {
+    const { point } = this.pickHole(type);
+    const ring: Ring = { line: [], center: point, start: point.length(), angle: 0, turn, stumble: 0 };
+    for (let i = 0; i < count; i++) {
+      const rat = this.create(type, point);
+      if (!rat) break;
+      rat.ring = ring;
+      rat.slot = (i / count) * Math.PI * 2;
+      rat.wears = i === 0 ? type.wears : undefined;
+      ring.line.push(rat);
+    }
+  }
+
+  /** Gira y acerca la ronda. Devuelve el daño de este cuadro, si ya llegó. */
+  private updateRing(ring: Ring, type: RatType, dt: number): number {
+    const { center } = ring;
+    ring.stumble -= dt;
+    const moving = ring.stumble <= 0;
+    const distance = center.length();
+    const arrived = distance <= type.ring!.radius + reachDistance(type);
+    if (moving) {
+      ring.angle += ring.turn * dt;
+      if (!arrived) center.scaleInPlace(1 - (type.speed * dt) / distance);
+    }
+    const radius = Math.min(type.ring!.radius, 0.4 + ring.start - distance); // no se mete en la pared
+    for (const rat of ring.line) {
+      rat.sprite.position.x = center.x + Math.sin(ring.angle + rat.slot) * radius;
+      rat.sprite.position.z = center.z + Math.cos(ring.angle + rat.slot) * radius;
+    }
+    return arrived && moving ? type.damagePerSecond * dt : 0;
+  }
+
+  /** Cayó la coronada: hereda la de al lado, o queda suelta si es la última. */
+  private passCrown(rat: Rat, ring: Ring): void {
+    const { faster, stumble } = rat.type.ring!;
+    const index = ring.line.indexOf(rat);
+    ring.line.splice(index, 1);
+    const heir = ring.line[index % ring.line.length];
+    if (!heir) return;
+    heir.wears = rat.wears;
+    if (ring.line.length === 1) {
+      heir.ring = undefined;
+      heir.enraged = true;
+      const { position } = heir.sprite;
+      const reach = reachDistance(heir.type) / Math.hypot(position.x, position.z);
+      heir.goal.set(position.x * reach, position.y, position.z * reach);
+      return this.onCue("enrage");
+    }
+    ring.turn += faster;
+    ring.stumble = stumble;
+    this.onCue("stumble");
+  }
+
   /** Crea la rata con los pies en `feet`; null si ya hay demasiadas. */
   private create(type: RatType, feet: Vector3): Rat | null {
     if (this.alive.length >= MAX_RATS) return null;
@@ -336,6 +409,8 @@ export class RatSystem {
       still: false,
       ceiling: false,
       court: type.court && { line: [], time: 0 },
+      wears: type.wears,
+      slot: 0,
       escort: false,
     };
     sprite.color = currentColor(rat);
@@ -504,7 +579,7 @@ export class RatSystem {
 
   /** Aplica daño; devuelve true si la rata murió. */
   damage(rat: Rat, amount: number): boolean {
-    if (isCovered(rat)) {
+    if (isImmune(rat)) {
       this.onCue("clink");
       return false;
     }
@@ -537,6 +612,7 @@ export class RatSystem {
 
   private kill(rat: Rat): void {
     this.remove(rat);
+    if (rat.ring) this.passCrown(rat, rat.ring);
     if (rat.court) this.onCue("covered"); // saca el aviso de que está sola
     if (rat.type.silences) this.endSilence(); // también corta un aviso a medias
     if (isLeader(rat) && !rat.enraged) {
@@ -588,7 +664,7 @@ function updateLeap(rat: Rat, dt: number): void {
 
 /** Color del sprite: el tinte del tipo, más oscuro al salir de la ratonera y titilando al preparar un tiro. */
 function currentColor(rat: Rat): Color4 {
-  const [r, g, b] = rat.enraged ? ENRAGED_TINT : isLeader(rat) ? LEADER_TINT : rat.type.tint;
+  const [r, g, b] = rat.enraged ? ENRAGED_TINT : rat.ring && rat.wears ? KING_TINT : isLeader(rat) ? LEADER_TINT : rat.type.tint;
   let light = BRIGHTNESS * clamp01(1 - rat.emerging / EMERGE_TIME);
   if (rat.type.throws && rat.actionTimer < WINDUP_TIME) light *= 1.4 + 0.6 * Math.sin(rat.actionTimer * 20);
   if (rat.court && !rat.court.line.length) light *= 1.5 + 0.3 * Math.sin(rat.actionTimer * 6); // sola: brilla, es el momento
@@ -599,7 +675,10 @@ function currentColor(rat: Rat): Color4 {
 const isDeaf = (rat: Rat) => !!rat.type.gear && !!GEAR[rat.type.gear].deaf;
 
 /** La Reina con alguna de su fila viva: no recibe daño. */
-export const isCovered = (rat: Rat) => !!rat.court?.line.some((other) => other.health > 0);
+const isCovered = (rat: Rat) => !!rat.court?.line.some((other) => other.health > 0);
+
+/** Si un tiro no le hace nada: la Reina cubierta o las del Rey que no llevan la corona. */
+export const isImmune = (rat: Rat) => isCovered(rat) || (!!rat.ring && !rat.wears);
 
 const isLeader = (rat: Rat) => rat.conga?.line[0] === rat;
 

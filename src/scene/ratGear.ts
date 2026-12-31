@@ -11,7 +11,7 @@ import { CELL_SIZE } from "./ratSheet";
 
 const MAX_WORN = 60;
 const IDS = Object.keys(ACCESSORIES) as AccessoryId[];
-const wornBy = ({ type, armor }: Rat) => (type.gear === "shades" && armor <= 0 ? undefined : (type.gear ?? type.wears));
+const wornBy = ({ type, armor, wears }: Rat) => (type.gear === "shades" && armor <= 0 ? undefined : (type.gear ?? wears));
 
 /**
  * Lo que llevan puesto las ratas de la partida. Son sprites, como ellas: miran solos a la cámara y van todos
