@@ -4,14 +4,14 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Sprite } from "@babylonjs/core/Sprites/sprite";
 import { SpriteManager } from "@babylonjs/core/Sprites/spriteManager";
-import { GEAR, type GearId } from "../data/gear";
 import { RAT_HEAD } from "../data/ratHead";
 import type { Rat } from "../systems/RatSystem";
-import { ACCESSORY_SIZE, FOREHEAD, paintAccessory } from "./accessories";
+import { ACCESSORIES, ACCESSORY_SIZE, type AccessoryId, FOREHEAD, paintAccessory } from "./accessories";
 import { CELL_SIZE } from "./ratSheet";
 
 const MAX_WORN = 60;
-const IDS = Object.keys(GEAR) as GearId[];
+const IDS = Object.keys(ACCESSORIES) as AccessoryId[];
+const wornBy = ({ type, armor }: Rat) => (type.gear === "shades" && armor <= 0 ? undefined : (type.gear ?? type.wears));
 
 /**
  * Lo que llevan puesto las ratas de la partida. Son sprites, como ellas: miran solos a la cámara y van todos
@@ -32,7 +32,7 @@ export class RatGear {
 
   /** Va después de mover y matar ratas. */
   update(rats: readonly Rat[]): void {
-    const wearing = new Set(rats.filter((rat) => rat.type.gear && !(rat.type.gear === "shades" && rat.armor <= 0)));
+    const wearing = new Set(rats.filter(wornBy));
     for (const [rat, sprite] of this.worn) {
       if (wearing.has(rat)) continue;
       sprite.dispose();
@@ -48,7 +48,7 @@ export class RatGear {
       if (!sprite) {
         if (this.worn.size >= MAX_WORN) return;
         sprite = new Sprite("gear", this.manager);
-        sprite.cellIndex = IDS.indexOf(rat.type.gear!);
+        sprite.cellIndex = IDS.indexOf(wornBy(rat)!);
         this.worn.set(rat, sprite);
       }
       const { position, width, height, cellIndex, color } = rat.sprite;

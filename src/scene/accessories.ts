@@ -14,11 +14,11 @@ import { pixelMaterial } from "./textures";
 export const ACCESSORY_SIZE = 64; // píxeles del papelito
 export const FOREHEAD = 8;
 
-export type AccessoryId = "rambo" | "chefHat" | "shades" | "headphones";
+export type AccessoryId = "rambo" | "chefHat" | "shades" | "headphones" | "crown";
 
 type Rect = [color: string, x: number, y: number, width: number, height: number]; // desde el centro, y hacia abajo
 
-const ACCESSORIES: Record<AccessoryId, Rect[]> = {
+export const ACCESSORIES: Record<AccessoryId, Rect[]> = {
   rambo: [
     ["#7d0f16", -15, -2, 30, 6],
     ["#e0242f", -15, -2, 30, 4], // vincha
@@ -43,6 +43,17 @@ const ACCESSORIES: Record<AccessoryId, Rect[]> = {
     ["#08070b", 1, 2, 12, 8],
     ["#7f8aa8", -11, 4, 3, 2], // reflejo
     ["#7f8aa8", 3, 4, 3, 2],
+  ],
+  crown: [
+    ["#b8740f", -13, -8, 26, 9],
+    ["#ffc93c", -13, -8, 26, 6],
+    ["#ffc93c", -13, -15, 5, 8], // puntas
+    ["#ffc93c", -3, -18, 6, 11],
+    ["#ffc93c", 8, -15, 5, 8],
+    ["#ff2bd6", -12, -18, 3, 3], // piedras
+    ["#2ef2ff", -2, -21, 4, 3],
+    ["#ff2bd6", 9, -18, 3, 3],
+    ["#e0242f", -2, -6, 4, 3],
   ],
   headphones: [
     ["#2ef2ff", -14, -13, 28, 4], // arco

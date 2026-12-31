@@ -97,7 +97,8 @@ export class Game {
         this.audio.ratCue(cue);
         if (cue === "scratch") this.hud.notice("Se corta la música...");
         if (cue === "silence") this.hud.notice("¡No dispares!");
-        if (cue === "music") this.hud.notice("");
+        if (cue === "alone") this.hud.notice("¡Se quedó sin conga! Dale");
+        if (cue === "music" || cue === "covered") this.hud.notice("");
       },
     );
     this.waves = new WaveSystem(

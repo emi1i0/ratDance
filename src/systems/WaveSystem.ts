@@ -15,6 +15,7 @@ export class WaveSystem {
   perks = new PerkSystem(); // los de la partida: algunos cambian lo que sale
   private gearLeft = 0; // cuántas con facha faltan salir
   private theme: ThemeDef | null = null; // tema de esta oleada
+  private boss?: BossType; // la de esta oleada
   private spawnInterval = 0;
   private queue: RatTypeId[] = []; // ratas que faltan salir en esta oleada
   private spawnTimer = 0;
@@ -88,7 +89,7 @@ export class WaveSystem {
     this.gearLeft--;
     const options: GearId[] = ["shades", "rambo", "chefHat"];
     // Los auriculares solo hacen algo si se puede cortar la música.
-    if (WAVES[this.wave - 1].rats.djBoss || this.perks.total("freezeEvery") > 0) options.push("headphones");
+    if (this.boss?.silences || this.perks.total("freezeEvery") > 0) options.push("headphones");
     return options[Math.floor(Math.random() * options.length)];
   }
 
@@ -104,13 +105,16 @@ export class WaveSystem {
     for (const [id, count] of Object.entries(rats) as [RatTypeId, number][]) {
       for (let i = 0; i < count; i++) this.queue.push(id);
     }
+    const boss = def.bosses?.[Math.floor(Math.random() * def.bosses.length)];
+    if (boss) this.queue.push(boss);
+    this.boss = this.queue.map((id) => RAT_TYPES[id]).find(isBoss);
     for (let i = 0; i < this.perks.total("extraVips"); i++) this.queue.push("vip");
     shuffle(this.queue);
     this.queue = shyInTheMiddle(this.queue);
     this.gearLeft = Math.round(this.queue.filter(canWear).length * gearShare(wave));
     this.spawnTimer = 0;
     this.clearTimer = CLEAR_DELAY;
-    this.onWaveStart(wave, this.theme?.name ?? def.notice, this.queue.map((id) => RAT_TYPES[id]).find(isBoss));
+    this.onWaveStart(wave, this.theme?.name ?? def.notice, this.boss);
   }
 }
 

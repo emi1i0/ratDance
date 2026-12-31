@@ -1,5 +1,24 @@
 # Avances
 
+## 2026-12-30 — Reina de la Conga y sorteo de la oleada 5
+
+- La cubre una fila de 6 que serpentea adelante. Con alguna viva no recibe daño (suena a vidrio). Sin fila se queda quieta
+  4,5 s, brilla y se avisa en pantalla; después llama a otra. Son datos: `court` en `src/data/rats.ts`.
+- La idea original era que la fila la tapara, pero mide el triple que ellas: se le podía tirar por arriba.
+- En la oleada 5 sale ella o la Lanzadora (`bosses` en `src/data/waves.ts`). `npm run sim -- jefas` las compara.
+
+Partidas ganadas por el bot "medio" según la jefa de la 5 (60 por fila, margen de ±12 puntos):
+
+| Arma | Lanzadora | Reina |
+|---|---|---|
+| Lanzaqueso | 53% | 62% |
+| Escopeta de Migas | 65% | 52% |
+| Ballesta de Escarbadientes | 68% | 67% |
+| Vinilo | 67% | 70% |
+| Tostadora | 83% | 90% |
+
+El bot sabe que primero va la fila; una persona lo tiene que descubrir con la pista del afiche.
+
 ## 2026-12-30 — Sala de pruebas
 
 - `/#pruebas` abre un panel para arrancar en cualquier oleada o tema, soltar ratas (con o sin accesorio), presentar

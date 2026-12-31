@@ -6,18 +6,21 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import type { CharacterId } from "../../src/data/characters";
 import type { PerkId } from "../../src/data/perks";
-import { PERK_CHOICES, PERK_EVERY } from "../../src/data/waves";
+import type { RatTypeId } from "../../src/data/rats";
+import { PERK_CHOICES, PERK_EVERY, WAVES } from "../../src/data/waves";
 import { THEME_WAVES, type ThemeDef, type ThemeId } from "../../src/data/themes";
 import type { WeaponId } from "../../src/data/weapons";
 import { Run } from "../../src/game/Run";
 import { PlayerView } from "../../src/systems/PlayerView";
-import { type Rat, RatSystem } from "../../src/systems/RatSystem";
+import { isCovered, type Rat, RatSystem } from "../../src/systems/RatSystem";
 import { WaveSystem } from "../../src/systems/WaveSystem";
 import { WeaponSystem } from "../../src/systems/WeaponSystem";
 
 export { CHARACTERS } from "../../src/data/characters";
 export { PERKS } from "../../src/data/perks";
 export { THEMES } from "../../src/data/themes";
+export { RAT_TYPES } from "../../src/data/rats";
+export { WAVES } from "../../src/data/waves";
 export { WEAPONS } from "../../src/data/weapons";
 
 Logger.LogLevels = Logger.WarningLogLevel | Logger.ErrorLogLevel; // sin el saludo de cada motor
@@ -48,6 +51,8 @@ export interface SimOptions {
   perks: PerkId[];
   /** Tema que pone siempre que le toque elegir; sin esto, uno de los dos afiches al azar. */
   theme?: ThemeId;
+  /** Jefa que sale siempre en su puesto; sin esto, sorteada. */
+  boss?: RatTypeId;
   skill: string;
   seed: number;
 }
@@ -61,6 +66,10 @@ export interface SimResult {
 }
 
 export function simulate(options: SimOptions): SimResult {
+  const { boss } = options;
+  const slot = WAVES.find(({ bosses }) => boss && bosses?.includes(boss));
+  const drawn = slot?.bosses;
+  if (slot && boss) slot.bosses = [boss];
   const originalRandom = Math.random;
   Math.random = seededRandom(options.seed); // misma semilla = misma partida
   const engine = new NullEngine();
@@ -68,6 +77,7 @@ export function simulate(options: SimOptions): SimResult {
     return play(options, new Scene(engine));
   } finally {
     engine.dispose();
+    if (slot) slot.bosses = drawn;
     Math.random = originalRandom;
   }
 }
@@ -172,6 +182,7 @@ class Bot {
     let best: Rat | null = null;
     let bestTime = Infinity;
     for (const rat of rats) {
+      if (isCovered(rat)) continue; // primero, su fila
       const { x, z } = rat.sprite.position;
       const distance = Math.hypot(x, z);
       const seen = this.player.sees(rat.sprite.position) && rat.sprite.color.a > 0.3; // en el apagón, las lejanas no

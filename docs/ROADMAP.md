@@ -64,7 +64,9 @@ El plan completo de contenido, con su análisis, está en `PLAN_CONTENIDO.md` (p
 - [x] **Perks y fin de partida** — perks como papeles repartidos; el final es el afiche en rojo o, si ganaste, en verde.
 - [x] **Presentación de las jefas** — afiche de pelea entre tu personaje y la jefa, antes de las oleadas 5, 10 y 15.
 - [x] **Sala de pruebas** — `/#pruebas`: arma cualquier situación sin jugar hasta ella.
-- [ ] **Sorteo de jefas** — que no salgan siempre las mismas. Espera a que haya más (ver `PLAN_CONTENIDO.md`).
+- [x] **Reina de la Conga** (oleada 5) — con su fila adelante no recibe daño; sin fila, se frena y es el momento de pegarle.
+- [ ] **Sorteo de jefas** — hecho el de la 5 (Lanzadora o Reina; `bosses` en `waves.ts`). Falta el de la 10: con el Rey Rata
+  en la 15, la DJ pasa a sortearse con las Gemelas (ver `PLAN_CONTENIDO.md`).
 - [ ] **Balance** — ajustar vida, cantidad de ratas, armas, personajes y precios según esas partidas.
 - [x] **Detalles** — efecto al curarse y chillido de las corredoras al asomarse.
 

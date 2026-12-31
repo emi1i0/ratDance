@@ -203,7 +203,8 @@ export class Lab {
   private kill(finish: boolean): void {
     if (finish) this.game["waves"].skipRest();
     const rats = this.game["rats"];
-    for (const rat of [...rats.rats]) rats.damage(rat, Infinity);
+    // De a vueltas: la Reina recién recibe daño cuando ya no queda su fila.
+    while (rats.rats.length) for (const rat of [...rats.rats]) rats.damage(rat, Infinity);
   }
 
   private showScreen(id: keyof typeof SCREENS): void {

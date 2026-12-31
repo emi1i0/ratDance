@@ -4,6 +4,7 @@
 // No es múltiplo justo del daño base (10) a propósito: la Común muere de un tiro en los dos primeros
 // tramos, y en el tercero (11,2) hace falta un nivel de Cheddar o dos de Especias.
 
+import type { AccessoryId } from "../scene/accessories";
 import type { GearId } from "./gear";
 
 export interface RatType {
@@ -25,6 +26,10 @@ export interface RatType {
   // Cada `every` segundos avisa y corta la música `duration` segundos: nadie se mueve, y si disparás
   // antes de que vuelva, todas las demás se enfurecen.
   silences?: { every: number; duration: number };
+  // La cubre una fila de `count` ratas que serpentea adelante: mientras quede alguna no recibe daño. Sin fila se
+  // frena `alone` segundos y después llama a otra.
+  court?: { type: RatTypeId; count: number; alone: number };
+  wears?: AccessoryId; // accesorio de adorno, sin maña
   gear?: GearId; // lo que lleva puesto; se lo pone WaveSystem
   twins?: boolean; // salen dos juntas, de paredes opuestas; si muere una, la otra se enfurece
 }
@@ -40,7 +45,7 @@ export type BossType = RatType & { boss: BossCard };
 
 export const isBoss = (type: RatType): type is BossType => !!type.boss;
 
-export type RatTypeId = "common" | "runner" | "chonk" | "thrower" | "twins" | "shy" | "vip" | "conga" | "bat" | "djBoss";
+export type RatTypeId = "common" | "runner" | "chonk" | "thrower" | "twins" | "shy" | "vip" | "conga" | "bat" | "congaQueen" | "djBoss";
 
 export const RAT_TYPES: Record<RatTypeId, RatType> = {
   common: { name: "Común", tint: [1, 1, 1], size: 2, health: 8, speed: 3, damagePerSecond: 10, reward: 1 },
@@ -78,6 +83,18 @@ export const RAT_TYPES: Record<RatTypeId, RatType> = {
     reward: 50,
     boss: { title: "La Lanzadora", hint: "Cuando se frena, te tira corredoras", color: "#2a9df4" },
     throws: { type: "runner", count: 2, every: 4, landDistance: 8 },
+  },
+  congaQueen: {
+    name: "Reina de la Conga",
+    tint: [1.4, 0.6, 0.15],
+    size: 6,
+    health: 260,
+    speed: 1.2,
+    damagePerSecond: 40,
+    reward: 50,
+    boss: { title: "La Reina", hint: "Con la conga adelante no le entra nada", color: "#12a89d" },
+    court: { type: "conga", count: 6, alone: 4.5 },
+    wears: "crown",
   },
   djBoss: {
     name: "DJ",

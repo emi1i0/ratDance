@@ -21,6 +21,7 @@ punto de ser molesto.
 6. Volver a 1.
 
 Nivel por defecto (ajustable): **15 oleadas, jefa en la 5, la 10 y la 15**. Unos 5 minutos de juego.
+En la 5 sale una de dos al azar: la Lanzadora o la Reina de la Conga.
 Cada jefa se presenta con un afiche de pelea de 3 segundos, con la partida congelada; un click o una tecla lo saltea.
 
 ## Mecánicas

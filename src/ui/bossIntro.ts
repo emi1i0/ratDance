@@ -17,6 +17,7 @@ export class BossIntro {
     this.cast = [boss];
     if (boss.twins) this.cast.push(boss);
     if (boss.throws) for (let i = 0; i < boss.throws.count; i++) this.cast.push(RAT_TYPES[boss.throws.type]);
+    if (boss.court) this.cast.push(RAT_TYPES[boss.court.type], RAT_TYPES[boss.court.type]);
     overlay.style.setProperty("--boss", boss.boss.color);
     overlay.innerHTML = bossScreen(boss, this.cast.length, CHARACTERS[character].name);
     this.draw();
@@ -38,6 +39,6 @@ export class BossIntro {
     const frame = Math.floor((this.time * 1000) / FRAME_MS) % FRAME_COUNT;
     const [player, ...bosses] = this.overlay.querySelectorAll("canvas");
     drawPortrait(player, frame, [1, 1, 1], CHARACTERS[this.character].accessory);
-    bosses.forEach((canvas, i) => drawPortrait(canvas, frame, this.cast[i].tint));
+    bosses.forEach((canvas, i) => drawPortrait(canvas, frame, this.cast[i].tint, this.cast[i].wears));
   }
 }
